@@ -8,6 +8,7 @@ export let state = null;
 export function initCanvas(canvasElement) {
     canvas = canvasElement;
     ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
     state = {
         stage: 1,
         stageDescription: '',
@@ -28,6 +29,7 @@ export function initCanvas(canvasElement) {
         keys: null,
         eventKey: new Set(),
         audio: [],
+        controls: null,
         inventory: null
     }
     return true;
@@ -77,7 +79,8 @@ export default function resizeCanvas() {
 
     canvas.width = baseWidth;
     canvas.height = baseHeight;
+    ctx.imageSmoothingEnabled = false;
 
-    canvas.style.width = `${baseWidth * scale}px`;
-    canvas.style.height = `${baseHeight * scale}px`;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
 }

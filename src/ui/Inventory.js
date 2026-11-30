@@ -3,6 +3,7 @@ import Ladder from "../objects/Ladder";
 import Barrel from "../objects/Barrel";
 import Box from "../objects/Box";
 import Gun from "../effects/Gun";
+import {formatControlCode} from "../core/Controls";
 
 export default class Inventory{
     bucket;
@@ -76,17 +77,24 @@ export default class Inventory{
         ctx.fillStyle = '#2f3136';
         ctx.fillRect(baseWidth - (GRID_SIZE * 4) - 20, 0, GRID_SIZE * 5, GRID_SIZE * 1.5);
         ctx.fillStyle = '#fff';
-        ctx.font = '20px "Comic Sans MS", cursive, sans-serif';
-        ctx.fillText(`Кл '4`, GRID_SIZE * 19, GRID_SIZE * 0.3);
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText(formatControlCode(state.controls?.slot4 || 'Digit4'), GRID_SIZE * 19, GRID_SIZE * 0.3);
+        ctx.font = '10px "Press Start 2P", monospace';
         ctx.fillText(`${this.bucket.get(GAME_OBJ.GUN)}`, GRID_SIZE * 19 + 14, GRID_SIZE * 1.4);
         ctx.drawImage(this.imgGun, baseWidth - GRID_SIZE, 30, 40, 40)
-        ctx.fillText(`Кл '3'`, GRID_SIZE * 18, GRID_SIZE * 0.3);
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText(formatControlCode(state.controls?.slot3 || 'Digit3'), GRID_SIZE * 18, GRID_SIZE * 0.3);
+        ctx.font = '10px "Press Start 2P", monospace';
         ctx.fillText(`${this.bucket.get(GAME_OBJ.LADDER)}`, GRID_SIZE * 18 + 14, GRID_SIZE * 1.4);
         ctx.drawImage(this.imgLadder, baseWidth - GRID_SIZE * 2, 30, 40, 40)
-        ctx.fillText(`Кл '2'`, GRID_SIZE * 17, GRID_SIZE * 0.3);
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText(formatControlCode(state.controls?.slot2 || 'Digit2'), GRID_SIZE * 17, GRID_SIZE * 0.3);
+        ctx.font = '10px "Press Start 2P", monospace';
         ctx.fillText(`${this.bucket.get(GAME_OBJ.BARREL)}`, GRID_SIZE * 17 + 14, GRID_SIZE * 1.4);
         ctx.drawImage(this.imgBarrel, baseWidth - GRID_SIZE * 3, 30, 40, 40)
-        ctx.fillText(`Кл '1'`, GRID_SIZE * 16, GRID_SIZE * 0.3);
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText(formatControlCode(state.controls?.slot1 || 'Digit1'), GRID_SIZE * 16, GRID_SIZE * 0.3);
+        ctx.font = '10px "Press Start 2P", monospace';
         ctx.fillText(`${this.bucket.get(GAME_OBJ.BOX)}`, GRID_SIZE * 16 + 14, GRID_SIZE * 1.4);
         ctx.drawImage(this.imgBox, baseWidth - GRID_SIZE * 4, 30, 40, 40)
     }

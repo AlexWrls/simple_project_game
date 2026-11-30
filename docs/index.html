@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Space cat</title><style>body {
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Space cat</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet"><style>body {
             margin: 0;
             overflow: hidden;
             display: flex;
@@ -6,6 +6,7 @@
             align-items: center;
             height: 100vh;
             background: #222;
+            font-family: "Press Start 2P", monospace;
         }
         @keyframes spin {
             0% { transform: rotate(0deg); }
@@ -25,8 +26,416 @@
             animation: spin 1s linear infinite;
             z-index: 9999;
         }
+        .game-shell {
+            position: relative;
+            width: min(100vw, 120vh);
+            aspect-ratio: 6 / 5;
+            max-height: 100vh;
+        }
         #stateCanvas {
             border: 2px solid #444;
             background: #333;
             display: block;
-        }</style><script defer="defer" src="bundle.js"></script></head><body><div class="loader" id="loader"></div><canvas id="stateCanvas" width="800" height="600"></canvas></body></html>
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+        }
+        .level-menu {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            align-items: center;
+            gap: 4%;
+            padding: 7% 6%;
+            box-sizing: border-box;
+            color: #fff;
+            text-shadow: 3px 3px 0 #16213e;
+            image-rendering: pixelated;
+            background:
+                linear-gradient(90deg, rgba(10, 28, 54, .4), rgba(10, 28, 54, .14)),
+                url("resource/level-menu-background.svg") center / cover no-repeat;
+        }
+        .level-menu.hidden {
+            display: none;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .level-main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 0;
+            transform: translateY(-4vh);
+        }
+        .menu-intro {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            width: 100%;
+            min-height: 150px;
+            margin: 0 0 3%;
+        }
+        .level-quote {
+            position: relative;
+            padding: 14px;
+            border: 4px solid #26334b;
+            background: rgba(255, 255, 255, .94);
+            box-shadow: 5px 5px 0 #16213e;
+            color: #26334b;
+            font-size: clamp(8px, .75vw, 11px);
+            line-height: 2;
+            text-shadow: none;
+        }
+        .level-quote::after {
+            position: absolute;
+            right: -11px;
+            bottom: -12px;
+            width: 16px;
+            height: 16px;
+            border-right: 4px solid #26334b;
+            border-bottom: 4px solid #26334b;
+            background: #fff;
+            content: "";
+            transform: skew(0, 35deg);
+        }
+        .menu-cat {
+            z-index: 1;
+            width: clamp(58px, 7vw, 92px);
+            height: auto;
+            margin-left: -10px;
+            align-self: end;
+            image-rendering: pixelated;
+        }
+        .level-name {
+            min-height: 3.2em;
+            margin-bottom: 5%;
+            text-align: center;
+            color: #69d1e3;
+            font-size: clamp(12px, 1.55vw, 22px);
+            line-height: 1.5;
+        }
+        .play-button {
+            width: 78%;
+            min-height: 64px;
+            border: 5px solid #fff;
+            border-radius: 0;
+            background: #5a9b2f;
+            box-shadow:
+                inset -8px -8px 0 #2f681f,
+                inset 8px 8px 0 #9dd65a,
+                8px 8px 0 #16213e;
+            color: #fff;
+            font: inherit;
+            font-size: clamp(14px, 2vw, 28px);
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .play-button:hover,
+        .play-button:focus-visible {
+            background: #76bd3d;
+            outline: none;
+            transform: translate(2px, 2px);
+            box-shadow:
+                inset -8px -8px 0 #2f681f,
+                inset 8px 8px 0 #b1ec70,
+                6px 6px 0 #16213e;
+        }
+        .main-about-button {
+            width: 78%;
+            min-height: 42px;
+            margin-top: 20px;
+        }
+        .level-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(6px, 1.1vw, 14px);
+        }
+        .level-button {
+            aspect-ratio: 1.45 / 1;
+            border: 4px solid #e8eef4;
+            border-radius: 0;
+            background: #4c5870;
+            box-shadow:
+                inset -5px -5px 0 #30394d,
+                inset 5px 5px 0 #8090aa,
+                5px 5px 0 #101828;
+            color: #fff;
+            font: inherit;
+            font-size: clamp(10px, 1.35vw, 18px);
+            cursor: pointer;
+        }
+        .level-button:nth-child(3n + 2) {
+            background: #5f6d89;
+        }
+        .level-button:hover,
+        .level-button:focus-visible {
+            background: #69d1e3;
+            color: #18253a;
+            outline: none;
+        }
+        .level-button.active {
+            border-color: #ffe66d;
+            background: #d88b35;
+            box-shadow:
+                inset -5px -5px 0 #965820,
+                inset 5px 5px 0 #ffc95c,
+                5px 5px 0 #101828;
+        }
+        .level-button.completed,
+        .level-button.completed.active {
+            background: #5a9b2f;
+            box-shadow:
+                inset -5px -5px 0 #2f681f,
+                inset 5px 5px 0 #9dd65a,
+                5px 5px 0 #101828;
+        }
+        .level-button.completed:hover,
+        .level-button.completed:focus-visible {
+            background: #76bd3d;
+        }
+        .game-pause-button {
+            position: absolute;
+            top: 3%;
+            left: 3%;
+            z-index: 12;
+            min-width: 112px;
+            min-height: 48px;
+            padding: 8px 12px;
+            border: 4px solid #fff;
+            border-radius: 0;
+            background: #4c5870;
+            box-shadow: inset -5px -5px 0 #30394d, inset 5px 5px 0 #8090aa, 5px 5px 0 #101828;
+            color: #fff;
+            font: inherit;
+            font-size: clamp(9px, 1vw, 14px);
+            cursor: pointer;
+        }
+        .game-menu {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5%;
+            box-sizing: border-box;
+            background: rgba(8, 18, 35, .76);
+        }
+        .pause-dialog {
+            width: min(100%, 560px);
+            padding: clamp(20px, 4vw, 42px);
+            border: 6px solid #f5f5e8;
+            background: #34425d;
+            box-shadow: inset -8px -8px 0 #202b40, inset 8px 8px 0 #596b8a, 10px 10px 0 #101828;
+            color: #fff;
+            text-align: center;
+        }
+        .pause-dialog h2 {
+            margin: 0 0 28px;
+            color: #ffe66d;
+            font-size: clamp(15px, 2.2vw, 26px);
+            line-height: 1.6;
+            text-shadow: 4px 4px 0 #16213e;
+        }
+        .pause-actions {
+            display: grid;
+            gap: 14px;
+        }
+        .pixel-button {
+            min-height: 52px;
+            padding: 10px;
+            border: 4px solid #fff;
+            border-radius: 0;
+            background: #4c5870;
+            box-shadow: inset -5px -5px 0 #30394d, inset 5px 5px 0 #8090aa, 5px 5px 0 #101828;
+            color: #fff;
+            font: inherit;
+            font-size: clamp(9px, 1vw, 13px);
+            cursor: pointer;
+        }
+        .pixel-button:hover,
+        .pixel-button:focus-visible {
+            outline: 3px solid #ffe66d;
+            outline-offset: 2px;
+            filter: brightness(1.2);
+        }
+        .pixel-button.primary {
+            background: #5a9b2f;
+            box-shadow: inset -5px -5px 0 #2f681f, inset 5px 5px 0 #9dd65a, 5px 5px 0 #101828;
+        }
+        .pixel-button.home {
+            background: #267f88;
+            box-shadow: inset -5px -5px 0 #18565d, inset 5px 5px 0 #59cad0, 5px 5px 0 #101828;
+        }
+        .settings-list {
+            display: grid;
+            gap: 22px;
+            margin: 0 0 28px;
+            text-align: left;
+        }
+        #settingsPanel {
+            max-height: calc(100vh - 180px);
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        .settings-section-title {
+            margin: 0 0 10px;
+            color: #ffe66d;
+            font-size: clamp(8px, .9vw, 11px);
+            text-align: left;
+        }
+        .settings-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .setting-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: center;
+            font-size: clamp(9px, 1vw, 13px);
+        }
+        .setting-row input {
+            grid-column: 1 / -1;
+            width: 100%;
+            accent-color: #ffe66d;
+        }
+        .setting-row output {
+            color: #ffe66d;
+        }
+        .settings-note {
+            margin: 22px 0 0;
+            color: #c9d6ec;
+            font-size: 9px;
+            line-height: 1.8;
+        }
+        .about-description {
+            margin: -8px 0 22px;
+            color: #dce8f8;
+            font-size: clamp(8px, .9vw, 11px);
+            line-height: 2;
+        }
+        .controls-list {
+            display: grid;
+            gap: 8px;
+            max-height: 30vh;
+            margin-bottom: 14px;
+            overflow-y: auto;
+            padding: 8px;
+            border: 3px solid #7183a3;
+            background: #27344d;
+        }
+        #settingsControlsList {
+            max-height: 24vh;
+        }
+        #settingsPanel::-webkit-scrollbar,
+        .controls-list::-webkit-scrollbar {
+            width: 12px;
+        }
+        #settingsPanel::-webkit-scrollbar-track,
+        .controls-list::-webkit-scrollbar-track {
+            border: 2px solid #7183a3;
+            background: #1b2940;
+        }
+        #settingsPanel::-webkit-scrollbar-thumb,
+        .controls-list::-webkit-scrollbar-thumb {
+            min-height: 24px;
+            border: 2px solid #f5f5e8;
+            border-radius: 0 !important;
+            background: #dce8f8;
+            box-shadow: inset -2px -2px #91a1bb, inset 2px 2px #fff;
+        }
+        #settingsPanel::-webkit-scrollbar-thumb:hover,
+        .controls-list::-webkit-scrollbar-thumb:hover {
+            background: #fff;
+            border-color: #69d1e3;
+        }
+        #settingsPanel::-webkit-scrollbar-button,
+        .controls-list::-webkit-scrollbar-button {
+            display: none;
+            width: 0;
+            height: 0;
+            border: 0;
+            background: transparent;
+        }
+        .control-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: center;
+            text-align: left;
+        }
+        .control-name {
+            font-size: clamp(7px, .75vw, 10px);
+            line-height: 1.6;
+        }
+        .key-bind-button {
+            min-width: 76px;
+            min-height: 36px;
+            padding: 6px;
+            border: 3px solid #fff;
+            border-radius: 0;
+            background: #d88b35;
+            box-shadow: inset -4px -4px 0 #965820, inset 4px 4px 0 #ffc95c, 3px 3px 0 #101828;
+            color: #fff;
+            font: inherit;
+            font-size: 9px;
+            cursor: pointer;
+        }
+        .key-bind-button.listening {
+            background: #5a9b2f;
+            box-shadow: inset -4px -4px 0 #2f681f, inset 4px 4px 0 #9dd65a, 3px 3px 0 #101828;
+        }
+        .control-key {
+            min-width: 76px;
+            color: #ffe66d;
+            font-size: clamp(8px, .75vw, 10px);
+            text-align: center;
+        }
+        .controls-feedback {
+            min-height: 1.8em;
+            margin: 8px 0;
+            color: #ffe66d;
+            font-size: 8px;
+            line-height: 1.8;
+        }
+        .about-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+        @media (max-aspect-ratio: 1 / 1) {
+            .level-menu {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+                gap: 2%;
+                padding: 5%;
+            }
+            .level-main {
+                transform: translateY(-2vh);
+            }
+            .level-list {
+                width: 70%;
+                justify-self: center;
+            }
+            .menu-intro {
+                min-height: 90px;
+                width: min(100%, 520px);
+                margin-bottom: 1%;
+            }
+            .menu-cat {
+                width: clamp(48px, 12vw, 72px);
+            }
+            .level-name {
+                min-height: 1.6em;
+                margin-bottom: 2%;
+            }
+            .play-button {
+                min-height: 48px;
+            }
+        }</style><script defer="defer" src="bundle.js"></script></head><body><div class="loader" id="loader"></div><main class="game-shell"><canvas id="stateCanvas" width="1200" height="1000"></canvas><section class="level-menu" id="levelMenu" aria-label="Выбор уровня"><div class="level-main"><div class="menu-intro"><div class="level-quote" id="levelQuote" aria-live="polite"></div><img class="menu-cat" src="resource/player/cat-stand.png" alt="Пиксельный кот"></div><div class="level-name" id="levelName">Уровень 1</div><button class="play-button" id="playButton" type="button">Play</button> <button class="pixel-button main-about-button" id="mainSettingsButton" type="button">Настройки</button> <button class="pixel-button main-about-button" id="mainAboutButton" type="button">Об игре</button></div><nav class="level-list" id="levelList" aria-label="Уровни"></nav></section><button class="game-pause-button hidden" id="pauseButton" type="button" aria-label="Меню паузы">MENU</button><section class="game-menu hidden" id="gameMenu" aria-label="Меню уровня" aria-modal="true"><div class="pause-dialog"><div id="pausePanel"><h2>Пауза</h2><div class="pause-actions"><button class="pixel-button primary" id="resumeButton" type="button">Продолжить</button> <button class="pixel-button" id="settingsButton" type="button">Настройки</button> <button class="pixel-button" id="pauseAboutButton" type="button">Об игре</button> <button class="pixel-button" id="restartButton" type="button">Начать заново</button> <button class="pixel-button home" id="homeButton" type="button">На главную</button></div></div><div class="hidden" id="settingsPanel"><h2>Настройки</h2><div class="settings-list"><label class="setting-row" for="musicVolume"><span>Музыка</span><output id="musicValue" for="musicVolume">100%</output><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="1"></label> <label class="setting-row" for="effectsVolume"><span>Звуковые эффекты</span><output id="effectsValue" for="effectsVolume">100%</output><input id="effectsVolume" type="range" min="0" max="1" step="0.05" value="1"></label></div><h3 class="settings-section-title">Управление</h3><div class="controls-list" id="settingsControlsList" aria-label="Изменение управления"></div><p class="controls-feedback" id="controlsFeedback" aria-live="polite"></p><div class="settings-actions"><button class="pixel-button" id="resetControlsButton" type="button">Сбросить клавиши</button> <button class="pixel-button" id="settingsBackButton" type="button">Назад</button></div><p class="settings-note">Нажми назначенную клавишу паузы, чтобы вернуться в игру или меню</p></div><div class="hidden" id="aboutPanel"><h2>Об игре</h2><p class="about-description">Помоги коту добраться до золота. Используй предметы из инвентаря, чтобы преодолеть препятствия. Ниже — клавиши управления; изменить их можно в настройках.</p><div class="controls-list" id="aboutControlsList" aria-label="Клавиши управления"></div><div class="about-actions"><button class="pixel-button" id="aboutBackButton" type="button">Назад</button></div></div></div></section></main></body></html>

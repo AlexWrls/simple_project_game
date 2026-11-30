@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 267" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#1287df"/>
+      <stop offset=".58" stop-color="#45c9e6"/>
+      <stop offset="1" stop-color="#a8f0cd"/>
+    </linearGradient>
+    <pattern id="pixels" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 7.5H8" stroke="#fff" stroke-opacity=".04"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v267H0z"/>
+  <path fill="url(#pixels)" d="M0 0h320v267H0z"/>
+  <g fill="#e1fbff">
+    <path d="M17 53h8V45h8V37h16v8h8v8h8v8H17zm83-28h8v-8h8V9h24v8h8v8h8v8h-56zm124 41h8v-8h8v-8h20v8h8v8h8v8h-52z"/>
+  </g>
+  <g fill="#b9f1f0">
+    <path d="M25 61h42v6H25zm79-27h56v6h-56zm123 39h55v6h-55z"/>
+  </g>
+  <path fill="#267f88" d="M0 174l30-31 16 17 26-35 22 32 28-42 30 39 24-28 25 31 26-40 27 35 25-27 21 24v118H0z"/>
+  <path fill="#35a45c" d="M0 190l24-21 17 13 27-35 28 31 20-21 24 24 29-34 25 29 27-20 24 23 25-35 27 32 23-19v110H0z"/>
+  <path fill="#66c943" d="M0 208l28-18 17 11 22-27 22 24 27-17 19 23 31-23 23 21 22-18 25 22 25-28 26 24 33-14v79H0z"/>
+  <path fill="#27784a" d="M0 231l25-13 22 13 24-15 24 15 25-12 24 14 29-17 25 17 27-13 25 15 25-16 25 16 25-12v34H0z"/>
+  <path fill="#18583e" d="M0 251h320v16H0z"/>
+</svg>
