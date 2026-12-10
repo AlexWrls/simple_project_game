@@ -36,4 +36,4 @@ https://shishka59.github.io/simple_project_game/
 ## Что к чему:
 1) подтянуть кучу хлама командой: `npm install`
 2) запустить все это командой: `npm run start`
-3) собрать все в кучу с нзванием dist командой: `npm run build`
+3) собрать все в кучу с названием dist командой: `npm run build`
