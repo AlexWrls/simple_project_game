@@ -3,14 +3,22 @@ import {baseHeight, baseWidth, canvas, cat, ctx, game_debug, GRID_SIZE, SOUND, s
 import SoundEffect from "./SoundEffect";
 import drawSpeechBubble from "../effects/DrawSpeechBubble";
 import drawSpaceBackground from "../effects/DrawSpaceBackground";
+import {CONTROL_ACTIONS, createDefaultControls, formatControlCode, loadControls} from "./Controls";
 
 export default class GameEngine {
 
     stages
+    isRunning = false
+    isPaused = false
+    isAboutOpen = false
+    controls
+    lastGarbageCollectionTime = null
 
     constructor() {
         state.audio = this.initSound()
         this.stages = new Stages();
+        this.controls = loadControls();
+        state.controls = this.controls;
         this.handleKeyDown = this.handleKeyDown.bind(this);
         this.handleKeyUp = this.handleKeyUp.bind(this);
         window.addEventListener('keydown', this.handleKeyDown);
@@ -38,63 +46,158 @@ export default class GameEngine {
         return map
     }
 
-    preview(step, reloadText) {
+    preview(step, reloadText, completedStage) {
         state.audio.get(SOUND.BACKGROUND).pauseSound()
-        clearInterval(state.time)
-        clearInterval(state.garbageCollector)
+        state.audio.get(SOUND.STEP).pauseSound()
+        if (state.animationFrame !== null) cancelAnimationFrame(state.animationFrame)
+        state.animationFrame = null
+        state.lastTime = null
+        state.deltaScale = 1
+        this.lastGarbageCollectionTime = null
+        this.isRunning = false
+        this.isPaused = false
+        this.isAboutOpen = false
+        if (this.onStop) this.onStop()
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         this.stages.loadLevel(state.stage)
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#02850c';
-        ctx.font = '40px Calibri';
-        ctx.fillText(`Уровень ${state.stage}`, 100, 300);
-        ctx.fillStyle = '#caccc1';
-        ctx.font = '30px Calibri';
-        ctx.font = '30px Calibri';
-        ctx.fillStyle = '#69d1e3';
-        ctx.fillText(`Для начала уровня жми 'Enter' или 'Space'`, 100, 650);
-        ctx.fillText(`Переключение уровней: клавиша 'Z'- назад, клавиша 'X' - вперед`, 100, 700);
-        ctx.drawImage(cat, 350, 500, 92, 110)
-        if (reloadText !== undefined) {
-            drawSpeechBubble(ctx, 150, 350, 800, 110, 250, 500, this.stages.getReloadLevelText());
-        } else {
-            drawSpeechBubble(ctx, 150, 350, 800, 110, 250, 500, state.stageDescription);
-        }
-        if (step !== undefined) {
-            ctx.fillText(`Уровень ${state.stage - 1} пройден за ${step} шагов`, 100, 100);
+        if (step !== undefined || reloadText !== undefined) {
+            ctx.fillStyle = '#fff';
+            ctx.font = '32px "Press Start 2P", monospace';
+            if (step !== undefined) {
+                ctx.fillText(`Уровень ${completedStage ?? state.stage - 1} пройден за ${step} шагов`, 60, 110);
+            }
+            drawSpeechBubble(
+                ctx,
+                100,
+                180,
+                850,
+                120,
+                210,
+                350,
+                reloadText !== undefined ? this.stages.getReloadLevelText() : state.stageDescription
+            );
+            ctx.drawImage(cat, 350, 325, 92, 110);
         }
     }
 
     initial() {
         this.preview()
+        this.start()
+    }
+
+    start() {
+        this.isRunning = true
+        this.isPaused = false
         state.audio.get(SOUND.BACKGROUND).setLoop(true)
         state.audio.get(SOUND.BACKGROUND).playSound()
         state.audio.get(SOUND.STEP).setLoop(true)
-        state.time = setInterval(() => {
-            this.main()
-        }, 10)
-        state.garbageCollector = setInterval(() => {
-            this.garbageCollector()
-        }, 1000)
+        state.lastTime = null
+        this.lastGarbageCollectionTime = null
+        const frame = timestamp => {
+            if (!this.isRunning) return
+            this.main(timestamp)
+            if (!this.isRunning) return
+
+            if (this.lastGarbageCollectionTime === null) {
+                this.lastGarbageCollectionTime = timestamp
+            } else if (timestamp - this.lastGarbageCollectionTime >= 1000) {
+                this.garbageCollector()
+                this.lastGarbageCollectionTime = timestamp
+            }
+
+            if (this.isRunning) state.animationFrame = requestAnimationFrame(frame)
+        }
+        state.animationFrame = requestAnimationFrame(frame)
+        if (this.onStart) this.onStart()
+    }
+
+    pause() {
+        if (!this.isRunning) return
+
+        if (state.animationFrame !== null) cancelAnimationFrame(state.animationFrame)
+        state.animationFrame = null
+        state.lastTime = null
+        state.eventKey.clear()
+        state.audio.get(SOUND.BACKGROUND).pauseSound()
+        state.audio.get(SOUND.STEP).pauseSound()
+        this.isRunning = false
+        this.isPaused = true
+        if (this.onPause) this.onPause()
+    }
+
+    resume() {
+        if (!this.isPaused) return
+        this.start()
+    }
+
+    setMusicVolume(value) {
+        state.audio.get(SOUND.BACKGROUND).setVolumeLevel(value)
+    }
+
+    setEffectsVolume(value) {
+        for (const [name, sound] of state.audio) {
+            if (name !== SOUND.BACKGROUND) sound.setVolumeLevel(value)
+        }
+    }
+
+    setControl(actionId, code) {
+        const action = CONTROL_ACTIONS.find(({id}) => id === actionId);
+        if (!action) throw new Error(`Unknown control action: ${actionId}`);
+
+        const conflict = CONTROL_ACTIONS.find(({id}) => id !== actionId && this.controls[id] === code);
+        if (conflict) this.controls[conflict.id] = this.controls[actionId];
+        this.controls[actionId] = code;
+    }
+
+    resetControls() {
+        this.controls = createDefaultControls();
+        state.controls = this.controls;
+    }
+
+    getInputForCode(code) {
+        const action = CONTROL_ACTIONS.find(({id}) => this.controls[id] === code);
+        return action ? action.input : null;
+    }
+
+    getLevelViewport() {
+        let topOffset = GRID_SIZE * 2;
+        if (typeof document !== 'undefined') {
+            const pauseButton = document.getElementById('pauseButton');
+            if (pauseButton && canvas.clientHeight > 0 && pauseButton.offsetHeight > 0) {
+                const buttonBottomPx = pauseButton.offsetTop + pauseButton.offsetHeight + 6;
+                const buttonBottomCanvas = (buttonBottomPx / canvas.clientHeight) * canvas.height;
+                topOffset = Math.max(topOffset, Math.ceil(buttonBottomCanvas + 12));
+            }
+        }
+        const bottomReserved = GRID_SIZE;
+        const worldHeight = GRID_SIZE * 15 + 20;
+        const availableHeight = Math.max(GRID_SIZE * 6, canvas.height - topOffset - bottomReserved);
+        const scale = Math.min(1, availableHeight / worldHeight);
+        const offsetX = Math.round((canvas.width - canvas.width * scale) / 2);
+        const offsetY = Math.round(topOffset);
+        return {offsetX, offsetY, scale};
     }
 
 
     main(timestamp) {
+        const elapsed = state.lastTime === null ? 10 : Math.min(timestamp - state.lastTime, 50)
+        state.deltaScale = elapsed / 10
+        state.fps = elapsed > 0 ? Math.round(1000 / elapsed) : 0
+
         // Очистка canvas
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (!game_debug) {
             drawSpaceBackground(ctx, {
                 starCount: 300,
                 speed: 0.1,
+                deltaScale: state.deltaScale,
+                stage: state.stage,
             });
-        }
-        // Расчет FPS
-        if (state.lastTime) {
-            state.fps = Math.round(1000 / (timestamp - state.lastTime));
         }
 
         // зажатые клавиши
-        if (!state.player.isMoving && !state.player.gravity && state.eventKey.size > 0) {
+        if (!state.player.isMoving && !state.player.gravity && !state.player.isGun && !state.player.frees && state.eventKey.size > 0) {
             const keys = Array.from(state.eventKey);
             const lastKey = keys[keys.length - 1];
 
@@ -104,21 +207,37 @@ export default class GameEngine {
         }
 
         //------ Основное перемещение -------------
-        state.player.gravity = !state.player.collision(state.player.x, state.player.y, [...state.ladders])
-            && !state.player.collision(state.player.x, state.player.y + GRID_SIZE, [...state.walls, ...state.sands, ...state.boxes, ...state.ladders])
-        if (state.player.gravity) {
-            state.player.targetY = state.player.y + GRID_SIZE;
-            state.player.isFalling = true;
-            state.player.isMoving = true;
+        const playerStepY = state.player.moveSpeed * state.deltaScale;
+        const playerReadyToFall = (!state.player.isFalling && state.player.x === state.player.targetX && state.player.y === state.player.targetY)
+            || (state.player.isFalling && Math.abs(state.player.targetY - state.player.y) <= playerStepY);
+        if (playerReadyToFall) {
+            const canPlayerFall = !state.player.collision(state.player.x, state.player.targetY, [...state.ladders])
+                && !state.player.collision(state.player.x, state.player.targetY + GRID_SIZE, [...state.walls, ...state.sands, ...state.boxes, ...state.ladders]);
+            state.player.gravity = canPlayerFall;
+            if (canPlayerFall) {
+                state.player.targetY += GRID_SIZE;
+                state.player.isFalling = true;
+                state.player.isMoving = true;
+            }
+        } else {
+            state.player.gravity = state.player.isFalling;
         }
         state.player.move()
         for (const box of state.boxes) {
             box.checkState()
-            box.gravity = !box.collision(box.x, box.y + GRID_SIZE, [...state.walls, ...state.sands, ...state.boxes, ...state.ladders, state.player])
-            if (box.gravity) {
-                box.targetY = box.y + GRID_SIZE;
-                box.isFalling = true;
-                box.isMoving = true;
+            const boxStepY = box.moveSpeed * state.deltaScale;
+            const boxReadyToFall = (!box.isFalling && box.x === box.targetX && box.y === box.targetY)
+                || (box.isFalling && Math.abs(box.targetY - box.y) <= boxStepY);
+            if (boxReadyToFall) {
+                const canBoxFall = !box.collision(box.x, box.targetY + GRID_SIZE, [...state.walls, ...state.sands, ...state.boxes, ...state.ladders, state.player]);
+                box.gravity = canBoxFall;
+                if (canBoxFall) {
+                    box.targetY += GRID_SIZE;
+                    box.isFalling = true;
+                    box.isMoving = true;
+                }
+            } else {
+                box.gravity = box.isFalling;
             }
             box.move()
         }
@@ -150,6 +269,7 @@ export default class GameEngine {
             }
         }
         //------ Порталы/ -------------
+        const teleportedGuns = new Set();
         for (const portal of [...state.portals]) {
             const outPortal = portal.getAnotherPortal();
             if (!state.player.isMoving && portal.collision(portal.x, portal.y, [state.player])) {
@@ -186,8 +306,10 @@ export default class GameEngine {
                 }
             }
             for (const obj of [...state.guns]) {
-                const dirX = obj.x - state.player.targetX > 1 ? GRID_SIZE : -GRID_SIZE;
+                if (teleportedGuns.has(obj)) continue;
+                const dirX = obj.direction < 0 ? -GRID_SIZE : GRID_SIZE;
                 if (portal.collision(portal.x, portal.y, [obj])) {
+                    teleportedGuns.add(obj);
                     state.audio.get(SOUND.PORTAL).playSound()
                     obj.x = outPortal.x + dirX
                     obj.targetX = outPortal.x + dirX
@@ -196,6 +318,10 @@ export default class GameEngine {
             }
         }
 
+        const {offsetX, offsetY, scale} = this.getLevelViewport();
+        ctx.save();
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
         if (game_debug) {
             for (const obj of [...state.guns, ...state.portals, ...state.walls, ...state.sands, ...state.ladders, ...state.boxes, ...state.buttons, state.target, ...state.objects, state.player]) {
                 ctx.fillStyle = obj.color;
@@ -206,7 +332,7 @@ export default class GameEngine {
             for (let i = 0; i < canvas.width; i += GRID_SIZE) {
                 for (let j = 0; j < canvas.height; j += GRID_SIZE) {
                     ctx.fillStyle = '#e1e1e0';
-                    ctx.font = '12px Calibri';
+                    ctx.font = '10px "Press Start 2P", monospace';
                     ctx.fillText(`x:${i / GRID_SIZE} y:${j / GRID_SIZE}`, i + 3, j + 25);
                     ctx.strokeRect(i, j, GRID_SIZE, GRID_SIZE);
                 }
@@ -226,84 +352,127 @@ export default class GameEngine {
                 backGage.draw();
             }
         }
+        ctx.restore();
 
         // Отрисовка информации
         ctx.fillStyle = '#fff';
-        ctx.font = '20px "Comic Sans MS", cursive, sans-serif';
-        ctx.fillText(`Для начала уровня заново жми 'Enter'`, 10, baseHeight - 20);
-        ctx.fillText(`Переключение уровней 'Z'- назад, 'X' - вперед`, 10, baseHeight - 40);
-        ctx.fillText(`Отключение музыки  'M'- mute sound`, 10, baseHeight - 60);
-        ctx.font = '24px "Comic Sans MS", cursive, sans-serif';
-        ctx.fillText(`Шаги: ${Math.round(state.player.steps / GRID_SIZE)}`, baseWidth - GRID_SIZE * 2, baseHeight - GRID_SIZE / 2);
+        ctx.font = '14px "Press Start 2P", monospace';
+        ctx.fillText(
+            `${formatControlCode(this.controls.pause)}: МЕНЮ  ${formatControlCode(this.controls.muteMusic)}: МУЗЫКА`,
+            10,
+            baseHeight - 20
+        );
+        ctx.font = '18px "Press Start 2P", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Шаги: ${Math.round(state.player.steps / GRID_SIZE)}`, baseWidth - 20, baseHeight - GRID_SIZE / 2);
+        ctx.textAlign = 'left';
         state.inventory.draw()
         state.lastTime = timestamp;
         //Проверка прохождения
         if (state.player.x === state.target.x && state.player.y === state.target.y) {
             state.audio.get(SOUND.STEP).setLoop(false)
             state.audio.get(SOUND.NEW_LEVEL).playSound()
-            state.stage++
-            this.preview(Math.round(state.player.steps / GRID_SIZE))
+            const completedStage = state.stage
+            const completedSteps = Math.round(state.player.steps / GRID_SIZE)
+            state.stage = Math.min(state.stage + 1, this.stages.stages.size)
+            this.preview(completedSteps, undefined, completedStage)
+            if (this.onLevelComplete) this.onLevelComplete(completedStage, completedSteps)
         }
     }
 
 
     garbageCollector(){
+        const {offsetX, offsetY, scale} = this.getLevelViewport();
+        const minWorldX = Math.min(0, -offsetX / scale);
+        const maxWorldX = Math.max(canvas.width, (canvas.width - offsetX) / scale);
+        const minWorldY = Math.min(0, -offsetY / scale);
+        const maxWorldY = Math.max(canvas.height, (canvas.height - offsetY) / scale);
         //Проверка ухода за границу
-        if (state.player.x > canvas.width || state.player.y > canvas.height) {
+        if (state.player.x + state.player.width < minWorldX || state.player.x > maxWorldX ||
+            state.player.y + state.player.height < minWorldY || state.player.y > maxWorldY) {
             state.audio.get(SOUND.STEP).setLoop(false)
             state.audio.get(SOUND.RELOAD_LEVEL).playSound()
             this.preview(undefined, true)
         }
         // очистка объектов
-        ['guns', 'boxes'].forEach(key => {
-            console.log(key+ ' = ' +state[key].length)
-            state[key] = state[key].filter(obj => obj.x < canvas.width && obj.y < canvas.height);
-        });
+        const inBounds = obj => obj.x + obj.width > minWorldX && obj.x < maxWorldX &&
+            obj.y + obj.height > minWorldY && obj.y < maxWorldY;
+        state.guns = state.guns.filter(inBounds);
+        state.boxes = state.boxes.filter(inBounds);
     }
 
     handleKeyDown(event) {
-        event.preventDefault();
+        const key = this.getInputForCode(event.code);
+        if (!key) return;
+        if (key === 'Escape') {
+            event.preventDefault()
+            if (this.onEscape) this.onEscape()
+            return
+        }
+        if (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea')) {
+            return
+        }
+        if (this.isPaused) return
+        if (this.isAboutOpen) return
+        if (!this.isRunning) {
+            if (!['Enter', ' ', 'z', 'x', 'm'].includes(key)) return
+            event.preventDefault()
+            this.handlePlayerInput(key)
+            return
+        }
         if (state.player.isGun || state.player.frees) {
             return;
         }
-        const key = event.key;
+        event.preventDefault();
         state.eventKey.add(key);
         state.lastKey = key
         this.handlePlayerInput(key);
     }
 
     handleKeyUp(event) {
+        if (this.isPaused || (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea'))) {
+            return
+        }
         event.preventDefault();
-        const key = event.key;
-        state.eventKey.delete(key);
+        const key = this.getInputForCode(event.code);
+        if (key) state.eventKey.delete(key);
         if (state.eventKey.size === 0) {
             state.keys = 'stop';
         }
     }
 
     handlePlayerInput = (key) => {
-        if (key === 'Enter' || key === ' ') {
+        const normalizedKey = key.toLowerCase();
+        if (normalizedKey === 'enter' || key === ' ') {
             this.initial();
             return;
         }
-        if (key === 'z' || key === 'я') {
-            if (state.stage > 1) state.stage--;
-            this.preview();
+        if (normalizedKey === 'z' || normalizedKey === 'я') {
+            if (!this.isRunning) {
+                if (state.stage > 1) state.stage--;
+                this.preview();
+            }
             return;
         }
-        if (key === 'x' || key === 'ч') {
-            if (state.stage < this.stages.stages.size) state.stage++;
-            this.preview();
+        if (normalizedKey === 'x' || normalizedKey === 'ч') {
+            if (!this.isRunning) {
+                if (state.stage < this.stages.stages.size) state.stage++;
+                this.preview();
+            }
             return;
         }
-        if (key === 'm' || key === 'ь') {
+        if (normalizedKey === 'm' || normalizedKey === 'ь') {
             state.audio.get(SOUND.BACKGROUND).muteSound();
             return;
         }
 
         // Если игрок уже движется или падает - игнорируем
-        if (state.player.isMoving || state.player.gravity) {
+        if (state.player.isMoving || state.player.gravity || state.player.isGun || state.player.frees) {
             return;
+        }
+
+        if (['ArrowLeft', 'ArrowRight'].includes(key)) {
+            state.player.direction = key;
         }
 
         state.inventory.handleCreate(key)

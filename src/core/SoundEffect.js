@@ -7,16 +7,19 @@ export default class SoundEffect {
     currentIndex;
     maxOverlap;
     mute;
+    volumeLevel;
 
     constructor(audioSrc, playbackRate, volume, maxOverlap) {
         this.playbackRate = playbackRate;
         this.volume = volume;
+        this.volumeLevel = 1;
         this.loop = false;
         this.mute = false;
         this.audioPool = []
         this.maxOverlap = maxOverlap
         for (let i = 0; i < this.maxOverlap; i++) {
             let audio = new Audio();
+            audio.preload = 'none';
             audio.src = 'resource/sound/' + audioSrc;
             audio.playbackRate = playbackRate
             audio.volume = volume
@@ -54,12 +57,18 @@ export default class SoundEffect {
             this.mute = true;
         } else {
             for (const audio of this.audioPool) {
-                audio.volume = this.volume
+                audio.volume = this.volume * this.volumeLevel
             }
             this.mute = false;
         }
     }
 
+    setVolumeLevel(value) {
+        this.volumeLevel = Math.max(0, Math.min(1, value));
+        for (const audio of this.audioPool) {
+            audio.volume = this.mute ? 0 : this.volume * this.volumeLevel;
+        }
+    }
 
 
 }

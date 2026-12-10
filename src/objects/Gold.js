@@ -5,7 +5,6 @@ export default class Gold extends MoveBlock {
     imgStand;
     imgStandSrc;
     zIndex;
-    tick;
 
     constructor(x, y, color, imgStandSrc) {
         super(x, y, 1, 1, color);
@@ -13,17 +12,10 @@ export default class Gold extends MoveBlock {
         this.imgStand = new Image()
         this.imgStandSrc = imgStandSrc
         this.imgStand.src = imgStandSrc
-        this.tick = 0
-        setInterval(() => {
-            this.tick++
-            if (this.tick >= 4) {
-                this.tick = 0
-            }
-        }, 120)
     }
 
     draw() {
-        let frame = this.tick % 10;
+        const frame = Math.floor(performance.now() / 120) % 4;
         let xf = frame * 100;
         const srcWidth = 100;
         const srcHeight = 100;

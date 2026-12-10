@@ -8,11 +8,13 @@ export let state = null;
 export function initCanvas(canvasElement) {
     canvas = canvasElement;
     ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
     state = {
         stage: 1,
         stageDescription: '',
-        time: null,
-        garbageCollector : null,
+        animationFrame: null,
+        lastTime: null,
+        deltaScale: 1,
         fps: 0,
         player: null,
         walls: [],
@@ -28,6 +30,7 @@ export function initCanvas(canvasElement) {
         keys: null,
         eventKey: new Set(),
         audio: [],
+        controls: null,
         inventory: null
     }
     return true;
@@ -61,9 +64,6 @@ export const GAME_OBJ = Object.freeze({
     GOLD: 'resource/obj/target1.png',
 })
 
-export const background = new Image();
-background.src = 'resource/cover.png'
-
 export const cat = new Image();
 cat.src = 'resource/player/cat-stand.png'
 
@@ -73,11 +73,10 @@ export default function resizeCanvas() {
     const containerWidth = container.clientWidth;
     const containerHeight = container.clientHeight;
 
-    const scale = Math.min(containerWidth / baseWidth, containerHeight / baseHeight);
-
     canvas.width = baseWidth;
     canvas.height = baseHeight;
+    ctx.imageSmoothingEnabled = false;
 
-    canvas.style.width = `${baseWidth * scale}px`;
-    canvas.style.height = `${baseHeight * scale}px`;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
 }

@@ -1,12 +1,39 @@
-## SPACE-CAT
+# SPACE-CAT
 
-## Давай валяй:
-https://alexwrls.github.io/simple_project_game/
+<div align="center">
+
+<img src="https://img.shields.io/badge/stack-JavaScript_%C2%B7_HTML_%C2%B7_CSS-0ea5e9?style=for-the-badge" alt="Stack">
+<img src="https://img.shields.io/badge/сборка-npm_%2F_Webpack-f59e0b?style=for-the-badge" alt="Build">
+<a href="https://github.com/shishka59/simple_project_game/stargazers"><img src="https://img.shields.io/github/stars/shishka59/simple_project_game?style=for-the-badge&color=f59e0b" alt="Stars"></a>
+<a href="https://github.com/shishka59/simple_project_game/commits/main"><img src="https://img.shields.io/github/last-commit/shishka59/simple_project_game?style=for-the-badge&color=38bdf8" alt="Last commit"></a>
+
+</div>
+
+Пиксельная браузерная игра про кота. Помоги герою добраться до золота, преодолевай препятствия и используй предметы из инвентаря.
+## Давай валяй :
+https://shishka59.github.io/simple_project_game/
+
+## Требования
+
+- Node.js 18 или новее
+- npm
+
+## Управление по умолчанию
+
+- Стрелки `↑`, `↓`, `←`, `→` — движение.
+- `Enter` или `Пробел` — начать игру и перезапустить.
+- `1`, `2`, `3`, `4` — выбрать предмет из соответствующего слота.
+- `Z` и `X` — предыдущий и следующий уровень в меню.
+- `Esc` — пауза или меню.
+- `M` — включить или выключить музыку.
+
+Клавиши можно изменить в разделе **Настройки** в игре.
+
+## Скриншот
+
+![Screenshot](screenshot0.png)
 
 ## Что к чему:
 1) подтянуть кучу хлама командой: `npm install`
 2) запустить все это командой: `npm run start`
 3) собрать все в кучу с нзванием dist командой: `npm run build`
-
-## Картинка
-![Image alt](https://github.com/AlexWrls/simple_project_game/blob/main/public/resource/screenshot.png)

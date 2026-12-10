@@ -17,6 +17,7 @@ export default class Player extends MoveBlock {
     isGun;
     tick;
     frees;
+    freesUntil;
     zIndex;
 
     constructor(x, y, width, height, color) {
@@ -25,6 +26,7 @@ export default class Player extends MoveBlock {
         this.isPush = false
         this.isGun = false
         this.frees = false
+        this.freesUntil = 0
         this.imgLeft = new Image()
         this.imgRight = new Image()
         this.imgRightPush = new Image()
@@ -45,23 +47,14 @@ export default class Player extends MoveBlock {
         this.imgFalling.src = 'resource/player/cat-fail.png'
         this.imgLadder.src = 'resource/player/cat-ladder.png'
         this.imgBlow.src = 'resource/player/cat-blow.png'
-        this.tick = 0
-        setInterval(() => {
-            this.tick++
-            if (this.tick >= 10) {
-                this.tick = 0
-            }
-        }, 60)
     }
 
     move() {
         if (this.frees) {
-            setTimeout(() => {
-                this.frees = false
-            }, 500)
-        } else {
-            super.move();
+            if (performance.now() < this.freesUntil) return
+            this.frees = false
         }
+        super.move();
     }
 
     draw() {
@@ -77,7 +70,8 @@ export default class Player extends MoveBlock {
         const offsetX = (GRID_SIZE - scaledWidth) / 3;
         const offsetY = (GRID_SIZE - scaledHeight) / 2;
 
-        let frame = this.tick % 10;
+        this.tick = Math.floor(performance.now() / 60) % 10;
+        let frame = this.tick;
         let xf = frame * 83;
         const left = state.keys === 'ArrowLeft'
         const right = state.keys === 'ArrowRight'
@@ -96,7 +90,6 @@ export default class Player extends MoveBlock {
             );
         }else if (this.isGun) {
             this.tick = 0
-            this.isMoving = false
             ctx.drawImage(
                 this.direction === 'ArrowLeft' ? this.imgLeftGun : this.imgRightGun,        // изображение спрайт-листа
                 Math.floor(xf), 0, Math.floor(srcWidth), Math.floor(srcHeight),  // исходные координаты (x,y,w,h)
