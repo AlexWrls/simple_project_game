@@ -19,6 +19,7 @@ export default class SoundEffect {
         this.maxOverlap = maxOverlap
         for (let i = 0; i < this.maxOverlap; i++) {
             let audio = new Audio();
+            audio.preload = 'none';
             audio.src = 'resource/sound/' + audioSrc;
             audio.playbackRate = playbackRate
             audio.volume = volume

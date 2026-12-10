@@ -433,7 +433,7 @@ export default class Stages {
             state.boxes.push(new Box(16, 2, 1, 1, 'rgba(183,113,28,1)'))
 
             // walls
-            state.walls.push(new Sands(8, 4, 3, 1, 'rgb(2,137,13)'))
+            state.sands.push(new Sands(8, 4, 3, 1, 'rgb(168,160,8)'))
             state.walls.push(new Ground(6, 5, 1, 1, 'rgb(2,137,13)'))
             state.walls.push(new Ground(4, 3, 2, 1, 'rgb(2,137,13)'))
             state.walls.push(new Ground(2, 3, 1, 1, 'rgb(2,137,13)'))
@@ -448,7 +448,7 @@ export default class Stages {
             state.walls.push(new Ground(16, 3, 1, 1, 'rgb(2,137,13)'))
             state.walls.push(new Ground(16, 7, 2, 1, 'rgb(2,137,13)'))
 
-            state.walls.push(new Sands(8, 10, 3, 1, 'rgb(2,137,13)'))
+            state.sands.push(new Sands(8, 10, 3, 1, 'rgb(168,160,8)'))
             state.walls.push(new Ground(5, 10, 2, 1, 'rgb(2,137,13)'))
             state.walls.push(new Ground(0, 10, 4, 1, 'rgb(2,137,13)'))
             state.walls.push(new Ground(12, 10, 2, 1, 'rgb(2,137,13)'))

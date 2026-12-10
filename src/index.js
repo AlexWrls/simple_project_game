@@ -36,8 +36,6 @@ function selectLevel(game, level) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-    console.log('DOM loaded');
-
     const canvasElement = document.getElementById('stateCanvas');
     if (!canvasElement) {
         console.error('Canvas element not found!');

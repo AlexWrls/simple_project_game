@@ -12,8 +12,9 @@ export function initCanvas(canvasElement) {
     state = {
         stage: 1,
         stageDescription: '',
-        time: null,
-        garbageCollector : null,
+        animationFrame: null,
+        lastTime: null,
+        deltaScale: 1,
         fps: 0,
         player: null,
         walls: [],
@@ -63,9 +64,6 @@ export const GAME_OBJ = Object.freeze({
     GOLD: 'resource/obj/target1.png',
 })
 
-export const background = new Image();
-background.src = 'resource/cover.png'
-
 export const cat = new Image();
 cat.src = 'resource/player/cat-stand.png'
 
@@ -74,8 +72,6 @@ export default function resizeCanvas() {
     const container = canvas.parentElement;
     const containerWidth = container.clientWidth;
     const containerHeight = container.clientHeight;
-
-    const scale = Math.min(containerWidth / baseWidth, containerHeight / baseHeight);
 
     canvas.width = baseWidth;
     canvas.height = baseHeight;

@@ -23,8 +23,9 @@ export default function drawSpaceBackground(ctx, options = {}) {
     }
 
     const cache = drawSpaceBackground.cache;
-    cache.time += 0.015;
-    cache.offset = (cache.offset + (options.speed || 0.15)) % w;
+    const deltaScale = options.deltaScale ?? 1;
+    cache.time += 0.015 * deltaScale;
+    cache.offset = (cache.offset + (options.speed || 0.15) * deltaScale) % w;
 
     const stage = Math.max(1, options.stage || 1);
     const palette = palettes[(stage - 1) % palettes.length];

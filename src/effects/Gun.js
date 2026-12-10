@@ -6,8 +6,7 @@ export default class Gun extends MoveBlock {
     zIndex;
     imgBang;
     imgBull;
-    tick;
-    bang;
+    animationStartedAt;
     coll;
 
     constructor(x, y, width, height, color) {
@@ -20,40 +19,34 @@ export default class Gun extends MoveBlock {
         this.moveSpeed = 10
         this.coll = false
         this.direction = state.player.direction === 'ArrowLeft' ? -2 : 2
-        this.tick = 0
-        this.bang = setInterval(() => {
-            this.tick++
-            if (this.tick >= 4) {
-                this.tick = 0
-            }
-        }, 30)
-        state.player.isGun = true
+        this.animationStartedAt = performance.now()
+        const player = state.player
+        player.isGun = true
         setTimeout(() => {
-            state.player.isGun = false
+            player.isGun = false
         }, 300)
     }
 
     checkState() {
         this.targetX = this.x + this.direction
-        if (this.collision(this.x, this.y, [...state.walls])) {
+        if (this.collision(this.x, this.y, [...state.walls, ...state.sands])) {
             this.direction = 0
-            state.guns = state.guns.filter(g => g.id !== this.id)
+            state.guns = state.guns.filter(g => g !== this)
             state.audio.get(SOUND.NEW_OBJ).playSound();
+            return
         }
         for (const box of [...state.boxes]) {
-            if (box.collision(box.x, box.y, [this])) {
+            if (!this.coll && box.collision(box.x, box.y, [this])) {
                 this.x = box.x
                 this.direction = 0
-                if (!this.coll) {
-                    this.tick = 0
-                    state.audio.get(SOUND.BANG).playSound()
-                }
+                this.animationStartedAt = performance.now()
+                state.audio.get(SOUND.BANG).playSound()
                 this.coll = true
                 setTimeout(() => {
-                    state.guns = state.guns.filter(g => g.id !== this.id)
-                    state.boxes = state.boxes.filter(b => b.id !== box.id)
-                    clearInterval(this.bang)
+                    state.guns = state.guns.filter(g => g !== this)
+                    state.boxes = state.boxes.filter(b => b !== box)
                 }, 300)
+                break
             }
         }
     }
@@ -62,7 +55,7 @@ export default class Gun extends MoveBlock {
         if (!this.coll) {
             ctx.drawImage(this.imgBull, this.x, this.y + GRID_SIZE / 4, GRID_SIZE, GRID_SIZE / 2)
         } else {
-            let frame = this.tick % 10;
+            const frame = Math.floor((performance.now() - this.animationStartedAt) / 30) % 4;
             let xf = frame * 100;
             const srcWidth = 100;
             const srcHeight = 100;
@@ -92,8 +85,9 @@ export default class Gun extends MoveBlock {
             this.isFalling = false
             return
         }
-        this.steps += 1
-        const dirX = dx < 1 ? this.moveSpeed : -this.moveSpeed
+        const moveSpeed = this.moveSpeed * state.deltaScale
+        this.steps += state.deltaScale
+        const dirX = dx < 1 ? moveSpeed : -moveSpeed
         this.x += dirX
 
     }

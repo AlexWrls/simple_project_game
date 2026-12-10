@@ -52,17 +52,19 @@ export default class MoveBlock extends Block {
                 if (this.x === state.player.x && this.y + GRID_SIZE === state.player.y) {
                     state.audio.get(SOUND.BLOW_TO_HEAD).playSound()
                     state.player.frees = true
-                    state.player.eventKey = new Set()
+                    state.player.freesUntil = performance.now() + 500
+                    state.eventKey.clear()
                 }
             }
             this.isFalling = false
             return
         }
-        this.steps += this.moveSpeed
+        const moveSpeed = this.moveSpeed * state.deltaScale
+        this.steps += moveSpeed
 
         if (dx !== 0) {
-            const dirX = dx < 0 ? this.moveSpeed : -this.moveSpeed;
-            if (Math.abs(dx) <= this.moveSpeed) {
+            const dirX = dx < 0 ? moveSpeed : -moveSpeed;
+            if (Math.abs(dx) <= moveSpeed) {
                 this.x = this.targetX;
             } else {
                 this.x += dirX;
@@ -70,8 +72,8 @@ export default class MoveBlock extends Block {
         }
 
         if (dy !== 0) {
-            const dirY = dy < 0 ? this.moveSpeed : -this.moveSpeed;
-            if (Math.abs(dy) <= this.moveSpeed) {
+            const dirY = dy < 0 ? moveSpeed : -moveSpeed;
+            if (Math.abs(dy) <= moveSpeed) {
                 this.y = this.targetY;
             } else {
                 this.y += dirY;

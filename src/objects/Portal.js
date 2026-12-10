@@ -4,9 +4,7 @@ import {ctx, GRID_SIZE, state} from "../constants";
 export default class Portal extends MoveBlock {
     imgMove;
     type;
-    isLock;
     zIndex;
-    tick;
 
     constructor(x, y, width, height, color, type) {
         super(x, y, width, height, color);
@@ -15,19 +13,11 @@ export default class Portal extends MoveBlock {
         this.imgMove.src = `resource/obj/portal/blue.png`;
         this.type = type
         this.zIndex = -99;
-        this.isLock = false;
-        this.tick = 0;
-        setInterval(() => {
-            this.tick++
-            if (this.tick >= 4) {
-                this.tick = 0
-            }
-        }, 120)
     }
 
 
     draw() {
-        let frame = this.tick % 10;
+        const frame = Math.floor(performance.now() / 120) % 4;
         let xf = frame * 100;
         const srcWidth = 100;
         const srcHeight = 100;

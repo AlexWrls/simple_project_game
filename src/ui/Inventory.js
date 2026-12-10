@@ -39,12 +39,11 @@ export default class Inventory{
 
 // Получение объектов из инвентаря
     handleCreate(key) {
-        if (!state.player.isMoving && this.timeDisable === 0 && (key === '1' || key === '2' || key === '3' || key === '4')) {
-            state.player.isMoving = false
-            this.timeDisable = 1000
+        if (!state.player.isMoving && !state.player.gravity && this.timeDisable === 0 && (key === '1' || key === '2' || key === '3' || key === '4')) {
             const obj = this.mediatorBucket.get(key)
             let count = this.bucket.get(obj)
-            if (this.bucket.get(obj) !== 0) {
+            if (count > 0) {
+                this.timeDisable = 1000
                 if (obj === GAME_OBJ.BOX) {
                     state.boxes.push(new Box(state.player.x / GRID_SIZE, state.player.y / GRID_SIZE, 1, 1, 'rgba(183,113,28,1)'))
                     state.audio.get(SOUND.NEW_OBJ).playSound();
@@ -59,11 +58,10 @@ export default class Inventory{
                     state.audio.get(SOUND.SHOT).playSound();
                 }
                 this.bucket.set(obj, --count)
+                setTimeout(() => {
+                    this.timeDisable = 0
+                }, this.timeDisable)
             }
-            setTimeout(() => {
-                this.timeDisable = 0
-                state.player.isMoving = true;
-            }, this.timeDisable)
         }
     }
     // Добавление объектов в инвентарь

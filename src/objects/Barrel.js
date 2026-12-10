@@ -6,7 +6,6 @@ export default class Barrel extends MoveBlock {
     imgStand;
     imgMove;
     zIndex;
-    tick;
 
     constructor(x, y, width, height, color) {
         super(x, y, width, height, color);
@@ -16,25 +15,23 @@ export default class Barrel extends MoveBlock {
         this.imgMove = new Image()
         this.imgStand.src = 'resource/obj/barrel.png'
         this.imgMove.src = 'resource/obj/barrel_move.png'
-        this.tick = 0
-        setInterval(() => {
-            this.tick++
-            if (this.tick >= 4) {
-                this.tick = 0
-            }
-        }, 120)
     }
 
     checkState() {
         if (this.collision(this.x, this.y + 1, [...state.sands])) {
+            this.isSands = true;
             this.direction = 0
             this.isMoving = false;
         } else if (this.direction !== 0 && !this.isMoving && !this.collision(this.x + this.direction, this.y, [...state.walls, ...state.boxes, state.player])) {
+            this.isSands = false;
             this.targetX = this.x + this.direction
         } else if (!this.isMoving && this.direction !== 0) {
+            this.isSands = false;
             state.audio.get(SOUND.FALL).playSound()
             this.targetX = this.x
             this.direction = 0
+        } else {
+            this.isSands = false;
         }
     }
 
@@ -42,7 +39,7 @@ export default class Barrel extends MoveBlock {
         if (!this.isMoving) {
             ctx.drawImage(this.imgStand, this.x, this.y, GRID_SIZE + 35, GRID_SIZE + 35)
         } else {
-            let frame = this.tick % 10;
+            const frame = Math.floor(performance.now() / 120) % 4;
             let xf = frame * 100;
             const srcWidth = 100;
             const srcHeight = 100;
