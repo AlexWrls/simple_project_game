@@ -1,4 +1,14 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Space cat</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet"><style>body {
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space cat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
             margin: 0;
             overflow: hidden;
             display: flex;
@@ -160,32 +170,23 @@
             aspect-ratio: 1.45 / 1;
             border: 4px solid #e8eef4;
             border-radius: 0;
-            background: #5a9b2f;
+            background: #7a7f87;
             box-shadow:
-                inset -5px -5px 0 #2f681f,
-                inset 5px 5px 0 #9dd65a,
+                inset -5px -5px 0 #4c5058,
+                inset 5px 5px 0 #a9aeb5,
                 5px 5px 0 #101828;
             color: #fff;
             font: inherit;
             font-size: clamp(10px, 1.35vw, 18px);
             cursor: pointer;
         }
-        .level-button:nth-child(3n + 2) {
-            background: #63a638;
-        }
         .level-button:hover,
         .level-button:focus-visible {
-            background: #69d1e3;
-            color: #18253a;
+            background: #959aa2;
             outline: none;
         }
         .level-button.active {
             border-color: #ffe66d;
-            background: #d88b35;
-            box-shadow:
-                inset -5px -5px 0 #965820,
-                inset 5px 5px 0 #ffc95c,
-                5px 5px 0 #101828;
         }
         .level-button.completed,
         .level-button.completed.active {
@@ -440,4 +441,72 @@
             .play-button {
                 min-height: 48px;
             }
-        }</style><script defer="defer" src="bundle.js"></script></head><body><div class="loader" id="loader"></div><main class="game-shell"><canvas id="stateCanvas" width="1200" height="1000"></canvas><section class="level-menu" id="levelMenu" aria-label="Выбор уровня"><div class="level-main"><div class="menu-intro"><div class="level-quote" id="levelQuote" aria-live="polite"></div><img class="menu-cat" src="resource/player/cat-stand.png" alt="Пиксельный кот"></div><div class="level-name" id="levelName">Уровень 1</div><button class="play-button" id="playButton" type="button">Play</button> <button class="pixel-button main-about-button" id="mainSettingsButton" type="button">Настройки</button> <button class="pixel-button main-about-button" id="mainAboutButton" type="button">Об игре</button></div><nav class="level-list" id="levelList" aria-label="Уровни"></nav></section><button class="game-pause-button hidden" id="pauseButton" type="button" aria-label="Меню паузы">MENU</button><section class="game-menu hidden" id="gameMenu" aria-label="Меню уровня" aria-modal="true"><div class="pause-dialog"><div id="pausePanel"><h2>Пауза</h2><div class="pause-actions"><button class="pixel-button primary" id="resumeButton" type="button">Продолжить</button> <button class="pixel-button" id="settingsButton" type="button">Настройки</button> <button class="pixel-button" id="pauseAboutButton" type="button">Об игре</button> <button class="pixel-button" id="restartButton" type="button">Начать заново</button> <button class="pixel-button home" id="homeButton" type="button">На главную</button></div></div><div class="hidden" id="settingsPanel"><h2>Настройки</h2><div class="settings-list"><label class="setting-row" for="musicVolume"><span>Музыка</span><output id="musicValue" for="musicVolume">100%</output><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="1"></label> <label class="setting-row" for="effectsVolume"><span>Звуковые эффекты</span><output id="effectsValue" for="effectsVolume">100%</output><input id="effectsVolume" type="range" min="0" max="1" step="0.05" value="1"></label></div><h3 class="settings-section-title">Управление</h3><div class="controls-list" id="settingsControlsList" aria-label="Изменение управления"></div><p class="controls-feedback" id="controlsFeedback" aria-live="polite"></p><div class="settings-actions"><button class="pixel-button" id="resetControlsButton" type="button">Сбросить клавиши</button> <button class="pixel-button" id="settingsBackButton" type="button">Назад</button></div><p class="settings-note">Нажми назначенную клавишу паузы, чтобы вернуться в игру или меню</p></div><div class="hidden" id="aboutPanel"><h2>Об игре</h2><p class="about-description">Помоги коту добраться до золота. Используй предметы из инвентаря, чтобы преодолеть препятствия. Ниже — клавиши управления; изменить их можно в настройках.</p><div class="controls-list" id="aboutControlsList" aria-label="Клавиши управления"></div><div class="about-actions"><button class="pixel-button" id="aboutBackButton" type="button">Назад</button></div></div></div></section></main></body></html>
+        }
+    </style>
+<script defer src="bundle.js"></script></head>
+<body>
+<div class="loader" id="loader"></div>
+<main class="game-shell">
+    <canvas id="stateCanvas" width="1200" height="1000"></canvas>
+    <section class="level-menu" id="levelMenu" aria-label="Выбор уровня">
+        <div class="level-main">
+            <div class="menu-intro">
+                <div class="level-quote" id="levelQuote" aria-live="polite"></div>
+                <img class="menu-cat" src="resource/player/cat-stand.png" alt="Пиксельный кот">
+            </div>
+            <div class="level-name" id="levelName">Уровень 1</div>
+            <button class="play-button" id="playButton" type="button">Play</button>
+            <button class="pixel-button main-about-button" id="mainSettingsButton" type="button">Настройки</button>
+            <button class="pixel-button main-about-button" id="mainAboutButton" type="button">Об игре</button>
+        </div>
+        <nav class="level-list" id="levelList" aria-label="Уровни"></nav>
+    </section>
+    <button class="game-pause-button hidden" id="pauseButton" type="button" aria-label="Меню паузы">MENU</button>
+    <section class="game-menu hidden" id="gameMenu" aria-label="Меню уровня" aria-modal="true">
+        <div class="pause-dialog">
+            <div id="pausePanel">
+                <h2>Пауза</h2>
+                <div class="pause-actions">
+                    <button class="pixel-button primary" id="resumeButton" type="button">Продолжить</button>
+                    <button class="pixel-button" id="settingsButton" type="button">Настройки</button>
+                    <button class="pixel-button" id="pauseAboutButton" type="button">Об игре</button>
+                    <button class="pixel-button" id="restartButton" type="button">Начать заново</button>
+                    <button class="pixel-button home" id="homeButton" type="button">На главную</button>
+                </div>
+            </div>
+            <div class="hidden" id="settingsPanel">
+                <h2>Настройки</h2>
+                <div class="settings-list">
+                    <label class="setting-row" for="musicVolume">
+                        <span>Музыка</span>
+                        <output id="musicValue" for="musicVolume">100%</output>
+                        <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="1">
+                    </label>
+                    <label class="setting-row" for="effectsVolume">
+                        <span>Звуковые эффекты</span>
+                        <output id="effectsValue" for="effectsVolume">100%</output>
+                        <input id="effectsVolume" type="range" min="0" max="1" step="0.05" value="1">
+                    </label>
+                </div>
+                <h3 class="settings-section-title">Управление</h3>
+                <div class="controls-list" id="settingsControlsList" aria-label="Изменение управления"></div>
+                <p class="controls-feedback" id="controlsFeedback" aria-live="polite"></p>
+                <div class="settings-actions">
+                    <button class="pixel-button" id="resetControlsButton" type="button">Сбросить клавиши</button>
+                    <button class="pixel-button" id="settingsBackButton" type="button">Назад</button>
+                </div>
+                <p class="settings-note">Нажми назначенную клавишу паузы, чтобы вернуться в игру или меню</p>
+            </div>
+            <div class="hidden" id="aboutPanel">
+                <h2>Об игре</h2>
+                <p class="about-description">Помоги коту добраться до золота. Используй предметы из инвентаря, чтобы преодолеть препятствия. Ниже — клавиши управления; изменить их можно в настройках.</p>
+                <div class="controls-list" id="aboutControlsList" aria-label="Клавиши управления"></div>
+                <div class="about-actions">
+                    <button class="pixel-button" id="aboutBackButton" type="button">Назад</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -11,7 +11,7 @@
 
 Пиксельная браузерная игра про кота. Помоги герою добраться до золота, преодолевай препятствия и используй предметы из инвентаря.
 ## Давай валяй :
- https://alexwrls.github.io/simple_project_game/
+https://shishka59.github.io/simple_project_game/
 
 ## Требования
 
@@ -31,7 +31,7 @@
 
 ## Скриншот
 
-![Screenshot](public/resource/screenshot.png)
+![Screenshot](screenshot0.png)
 
 ## Что к чему:
 1) подтянуть кучу хлама командой: `npm install`
