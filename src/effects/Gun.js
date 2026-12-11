@@ -19,7 +19,7 @@ export default class Gun extends MoveBlock {
         this.imgBull.src = 'resource/obj/bul.png'
         this.moveSpeed = 10
         this.coll = false
-        this.direction = state.player.direction === 'ArrowLeft' ? -2 : 2
+        this.direction = state.player.direction === 'Left' ? -2 : 2
         this.tick = 0
         this.bang = setInterval(() => {
             this.tick++

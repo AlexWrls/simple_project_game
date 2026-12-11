@@ -24,12 +24,12 @@ export default class Button extends MoveBlock {
     checkState() {
         if (this.active) {
             if (!this.wasActive) {
-               state.audio.get(SOUND.BTN).playSound()
+                state.audio.get(SOUND.BTN).playSound()
                 this.wasActive = true
             }
         } else {
             if (this.wasActive) {
-               state.audio.get(SOUND.BTN).playSound()
+                state.audio.get(SOUND.BTN).playSound()
                 this.wasActive = false
             }
         }

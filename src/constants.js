@@ -25,7 +25,6 @@ export function initCanvas(canvasElement) {
         guns: [],
         objects: [],
         target: null,
-        keys: null,
         eventKey: new Set(),
         audio: [],
         inventory: null
@@ -56,7 +55,7 @@ export const SOUND = Object.freeze({
 export const GAME_OBJ = Object.freeze({
     BOX: 'resource/obj/game_object/box_obj.png',
     BARREL: 'resource/obj/game_object/barrel_obj.png',
-    LADDER: 'LADDER',
+    LADDER: 'resource/obj/ladder/1.png',
     GUN: 'resource/obj/game_object/gun_obj.png',
     GOLD: 'resource/obj/target1.png',
 })
@@ -66,6 +65,10 @@ background.src = 'resource/cover.png'
 
 export const cat = new Image();
 cat.src = 'resource/player/cat-stand.png'
+
+export function assetUrl(path) {
+    return new URL(path, document.baseURI || window.location.href).href;
+}
 
 
 export default function resizeCanvas() {

@@ -1,5 +1,6 @@
 import MoveBlock from "../entities/MoveBlock";
 import {ctx, GRID_SIZE, SOUND, state} from "../constants";
+import {KEY_ACTIONS} from "../core/KeyBindings";
 
 
 export default class Player extends MoveBlock {
@@ -79,13 +80,17 @@ export default class Player extends MoveBlock {
 
         let frame = this.tick % 10;
         let xf = frame * 83;
-        const left = state.keys === 'ArrowLeft'
-        const right = state.keys === 'ArrowRight'
-        const up = state.keys === 'ArrowUp'
-        const down = state.keys === 'ArrowDown'
+
+        const actionKeys = Array.from(state.eventKey);
+        const lastAction = actionKeys[actionKeys.length - 1];
+
+        const left = lastAction === KEY_ACTIONS.MOVE_LEFT
+        const right = lastAction === KEY_ACTIONS.MOVE_RIGHT
+        const up = lastAction === KEY_ACTIONS.MOVE_UP
+        const down = lastAction === KEY_ACTIONS.MOVE_DOWN
         // определение направления движения
         if (Math.abs(state.player.x - state.player.targetX) > 20) {
-            state.player.direction = state.player.x - state.player.targetX > 0 ? 'ArrowLeft' : 'ArrowRight';
+            state.player.direction = state.player.x - state.player.targetX > 0 ? 'Left' : 'Right';
         }
         if (this.frees){
             ctx.drawImage(
@@ -98,7 +103,7 @@ export default class Player extends MoveBlock {
             this.tick = 0
             this.isMoving = false
             ctx.drawImage(
-                this.direction === 'ArrowLeft' ? this.imgLeftGun : this.imgRightGun,        // изображение спрайт-листа
+                this.direction === 'Left' ? this.imgLeftGun : this.imgRightGun,        // изображение спрайт-листа
                 Math.floor(xf), 0, Math.floor(srcWidth), Math.floor(srcHeight),  // исходные координаты (x,y,w,h)
                 Math.floor(this.x + offsetX), Math.floor(this.y + offsetY),
                 Math.floor(scaledWidth), Math.floor(scaledHeight),  // конечные координаты (x,y,w,h)
