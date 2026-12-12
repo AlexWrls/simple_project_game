@@ -139,7 +139,7 @@ export default class LevelRunner {
             const outPortal = portal.getAnotherPortal();
             if (!state.player.isMoving && portal.collision(portal.x, portal.y, [state.player])) {
                 state.audio.get(SOUND.PORTAL).playSound()
-                const dirX = state.player.direction === KEY_ACTIONS.MOVE_LEFT ? -GRID_SIZE : GRID_SIZE;
+                const dirX = state.player.direction === 'Left' ? -GRID_SIZE : GRID_SIZE;
                 if (!this.handlePlayerMove(outPortal.x, outPortal.y, outPortal.x + dirX)) {
                     state.player.x = portal.x;
                     state.player.targetX = portal.x - dirX;

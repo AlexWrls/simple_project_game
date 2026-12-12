@@ -327,8 +327,8 @@
       "portals": [
         {"x": 1, "y": 7, "w": 1, "h": 1, "type": "blue", "color": "#69d1e3"},
         {"x": 17, "y": 7, "w": 1, "h": 1, "type": "blue", "color": "#69d1e3"},
-        {"x": 12, "y": 11, "w": 1, "h": 1, "type": "blue", "color": "#69d1e3"},
-        {"x": 5, "y": 4, "w": 1, "h": 1, "type": "blue", "color": "#69d1e3"}
+        {"x": 12, "y": 11, "w": 1, "h": 1, "type": "red", "color": "#69d1e3"},
+        {"x": 5, "y": 4, "w": 1, "h": 1, "type": "red", "color": "#69d1e3"}
       ],
       "items": [],
       "guns": []
