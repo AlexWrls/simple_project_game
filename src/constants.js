@@ -66,6 +66,9 @@ background.src = 'resource/cover.png'
 export const cat = new Image();
 cat.src = 'resource/player/cat-stand.png'
 
+export const planetSprite = new Image();
+planetSprite.src = 'resource/menu/planet.jpg';
+
 export function assetUrl(path) {
     return new URL(path, document.baseURI || window.location.href).href;
 }

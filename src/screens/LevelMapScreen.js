@@ -1,5 +1,5 @@
 import Screen from "./Screen";
-import {baseHeight, baseWidth, canvas, ctx} from "../constants";
+import {baseHeight, baseWidth, canvas, ctx, planetSprite} from "../constants";
 import drawSpaceBackground from "../effects/DrawSpaceBackground";
 import ProgressStore from "../core/ProgressStore";
 import {actionForEvent, KEY_ACTIONS} from "../core/KeyBindings";
@@ -9,7 +9,15 @@ const ORBIT_RADIUS = 300;
 const BUTTON_RADIUS = 28;
 const PLANET_SPIN_SPEED = 0.28; // радиан в секунду: вращаются материки внутри сферы
 const PLANET_RADIUS = 130;
-const PLANET_SPHERE_OFFSET = 440; // насколько далеко «прокручена» карта материков
+
+const COLS = 5;              // 5 колонок
+const ROWS = 6;              // 6 строк
+const TOTAL_FRAMES = COLS * ROWS; // 30 кадров
+const SPRITE_FRAMES = 30
+const SPRITE_FPS = 7
+
+let currentFrame = 0
+let lastFrameTime = 0;
 
 const COLORS = {
     planet: '#2f7fb5',
@@ -86,10 +94,11 @@ export default class LevelMapScreen extends Screen {
         ctx.restore();
     }
 
-    drawPlanet() {
+    drawPlanet() { // Добавили дефолтное значение
         const {cx, cy} = this.orbitCenter();
         ctx.save();
 
+        // Свечение
         const glow = ctx.createRadialGradient(cx, cy, PLANET_RADIUS * 0.6, cx, cy, PLANET_RADIUS * 1.9);
         glow.addColorStop(0, 'rgba(80, 170, 235, 0.28)');
         glow.addColorStop(1, 'rgba(80, 170, 235, 0)');
@@ -98,40 +107,61 @@ export default class LevelMapScreen extends Screen {
         ctx.arc(cx, cy, PLANET_RADIUS * 1.9, 0, Math.PI * 2);
         ctx.fill();
 
-        const ocean = ctx.createRadialGradient(cx - 45, cy - 55, 20, cx, cy, PLANET_RADIUS);
-        ocean.addColorStop(0, '#6fc4e8');
-        ocean.addColorStop(0.55, COLORS.planet);
-        ocean.addColorStop(1, '#123f66');
         ctx.beginPath();
         ctx.arc(cx, cy, PLANET_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = ocean;
-        ctx.fill();
         ctx.clip();
 
-        // Материки прокручиваются: каждая точка смещается по фазе и «заворачивается»
-        // на другую сторону сферы — получается вращение поверхности внутри шара
-        const lands = [
-            {x: -55, y: -45, rx: 90, ry: 70, r: -0.4, color: COLORS.land},
-            {x: 50, y: -20, rx: 72, ry: 92, r: 0.7, color: COLORS.landDark},
-            {x: -20, y: 62, rx: 96, ry: 62, r: 0.2, color: COLORS.land},
-            {x: 82, y: 74, rx: 52, ry: 44, r: -0.9, color: COLORS.landDark},
-            {x: -78, y: 18, rx: 38, ry: 26, r: 0.3, color: COLORS.spot, alpha: 0.75},
-            {x: 78, y: -62, rx: 30, ry: 22, r: -0.6, color: COLORS.spot, alpha: 0.7},
-            {x: 10, y: 96, rx: 26, ry: 18, r: 0.9, color: COLORS.spot, alpha: 0.65},
-            {x: -30, y: -96, rx: 22, ry: 16, r: 0.1, color: COLORS.spot, alpha: 0.6},
-        ];
+        // Отрисовка спрайта
+        if (planetSprite.complete && planetSprite.naturalWidth > 0) {
 
-        for (const land of lands) {
-            const angle = Math.atan2(land.y, land.x) + this.planetSpin;
-            const radius = Math.hypot(land.x, land.y);
-            this.drawBlob(
-                cx + Math.cos(angle) * radius,
-                cy + Math.sin(angle) * radius,
-                land.rx, land.ry, land.r + this.planetSpin, land.color, land.alpha ?? 1,
+            const now =  performance.now();
+            if (now - lastFrameTime > 1000 / SPRITE_FPS) {
+                currentFrame = (currentFrame - 1 + SPRITE_FRAMES) % SPRITE_FRAMES;
+                lastFrameTime = now;
+            }
+
+            // Приводим currentFrame к диапазону 0..29 (на случай, если пришёл больше)
+            const frameIndex = ((currentFrame % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
+
+            // Вычисляем номер строки и столбца для текущего кадра
+            const col = frameIndex % COLS;
+            const row = Math.floor(frameIndex / COLS);
+
+            // Размер одной ячейки (кадра) в спрайт-листе
+            const frameWidth  = planetSprite.naturalWidth  / COLS;
+            const frameHeight = planetSprite.naturalHeight / ROWS;
+
+            // --- ВПИСЫВАНИЕ В КРУГ С ЗАПАСОМ ---
+            const scaleX = (PLANET_RADIUS * 2) / frameWidth;
+            const scaleY = (PLANET_RADIUS * 2) / frameHeight;
+
+            const zoomFactor = 1.23; // убивает чёрную кайму по краям
+            const scale = Math.max(scaleX, scaleY) * zoomFactor;
+
+            const drawWidth  = frameWidth  * scale;
+            const drawHeight = frameHeight * scale;
+
+            const drawX = cx - (drawWidth  / 2);
+            const drawY = cy - (drawHeight / 2);
+
+            // Координаты исходного кадра в спрайте
+            const srcX = col * frameWidth;
+            const srcY = row * frameHeight;
+
+            ctx.drawImage(
+                planetSprite,
+                srcX, srcY,               // откуда брать кадр (x, y в спрайте)
+                frameWidth, frameHeight,  // размер кадра в спрайте
+                drawX, drawY,             // куда рисовать на канвасе
+                drawWidth, drawHeight     // размер отрисовки
             );
+        } else {
+       // заглушка
+            ctx.fillStyle = '#123f66';
+            ctx.fill();
         }
 
-        // Тень
+        // Тень поверх спрайта
         const shadow = ctx.createLinearGradient(cx - PLANET_RADIUS, cy - PLANET_RADIUS, cx + PLANET_RADIUS, cy + PLANET_RADIUS);
         shadow.addColorStop(0, 'rgba(255,255,255,0.16)');
         shadow.addColorStop(0.45, 'rgba(0,0,0,0)');
