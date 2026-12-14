@@ -9,84 +9,91 @@ export const PORTAL_TYPES = Object.freeze(['blue', 'yellow', 'red']);
 export const ITEM_KINDS = Object.freeze(['BOX', 'BARREL', 'LADDER', 'GUN']);
 export const BOX_KINDS = Object.freeze(['box', 'barrel']);
 
+// Спрайты вариантов параметров (кисти «Предмет» и «Ящик/Бочка») — только для конструктора
+export const PARAM_IMAGES = Object.freeze({
+    item: {kind: {BOX: 'resource/obj/m_box.png', BARREL: 'resource/obj/m_barrel.png', LADDER: 'resource/obj/ladder/1.png', GUN: 'resource/obj/m_gun.png'}},
+    box: {kind: {box: 'resource/obj/box.png', barrel: 'resource/obj/barrel.png'}},
+    button: {type: {blue: 'resource/obj/gate/btn_blue.png', yellow: 'resource/obj/gate/btn_yellow.png', red: 'resource/obj/gate/btn_red.png'}},
+    gate: {type: {blue: 'resource/obj/gate/gate_blue.png', yellow: 'resource/obj/gate/gate_yellow.png', red: 'resource/obj/gate/gate_red.png'}},
+});
+
+// Иконка типа с учётом выбранного цвета (кнопка, ворота):
+// для остальных типов возвращается спрайт из палитры
+export function imageForType(type, params = {}) {
+    const config = OBJECT_TYPES[type];
+    if (!config?.palette) return null;
+    for (const [param, images] of Object.entries(PARAM_IMAGES[type] ?? {})) {
+        const value = params[param] ?? config.defaults?.[param];
+        if (value && images[value]) return images[value];
+    }
+    return config.palette;
+}
+
 // Описание типов объектов: единственный источник правды для загрузчика и редактора.
 // editor-only поля (label, palette) используются исключительно конструктором.
 export const OBJECT_TYPES = Object.freeze({
     wall: {
         label: 'Стена',
         palette: 'resource/obj/ground/1.png',
-        defaults: {w: 1, h: 1, color: 'rgba(2,138,12,1)'},
+        defaults: {w: 1, color: 'rgba(2,138,12,1)'},
+        stretch: 'horizontal',
         minWidth: 1,
-        minHeight: 1,
     },
     sand: {
         label: 'Песок',
         palette: 'resource/obj/sands/1.png',
-        defaults: {w: 1, h: 1, color: 'rgb(168,160,8)'},
+        defaults: {w: 1, color: 'rgb(168,160,8)'},
+        stretch: 'horizontal',
         minWidth: 1,
-        minHeight: 1,
     },
     ladder: {
         label: 'Лестница',
         palette: 'resource/obj/ladder/1.png',
-        defaults: {w: 1, h: 3, color: 'rgba(225,225,224,1)'},
+        defaults: {w: 1, h: 1, color: 'rgba(225,225,224,1)'},
+        stretch: 'vertical',
         minWidth: 1,
         minHeight: 1,
     },
     box: {
-        label: 'Ящик',
+        label: 'Объект',
         palette: 'resource/obj/box.png',
-        defaults: {w: 1, h: 1, kind: 'box', color: 'rgba(183,113,28,1)'},
+        defaults: {w: 1, kind: 'box', color: 'rgba(183,113,28,1)'},
         params: {kind: BOX_KINDS},
         minWidth: 1,
-        minHeight: 1,
-    },
-    barrel: {
-        label: 'Бочка',
-        palette: 'resource/obj/barrel.png',
-        defaults: {w: 1, h: 1, kind: 'barrel', color: 'rgba(183,113,28,1)'},
-        params: {kind: BOX_KINDS},
-        minWidth: 1,
-        minHeight: 1,
     },
     button: {
         label: 'Кнопка',
         palette: 'resource/obj/gate/btn_blue.png',
-        defaults: {w: 1, h: 1, type: 'blue', color: 'rgba(138,22,2,0.5)'},
+        defaults: {w: 1, type: 'blue', color: 'rgba(138,22,2,0.5)'},
         params: {type: GATE_TYPES},
         minWidth: 1,
-        minHeight: 1,
     },
     gate: {
         label: 'Ворота',
         palette: 'resource/obj/gate/gate_common_close.png',
-        defaults: {w: 1, h: 1, type: 'blue', color: 'rgb(138,22,2)'},
+        defaults: {w: 1, type: 'blue', color: 'rgb(138,22,2)'},
         params: {type: GATE_TYPES},
         minWidth: 1,
-        minHeight: 1,
     },
     portal: {
         label: 'Портал',
-        palette: 'resource/obj/portal/blue.png',
-        defaults: {w: 1, h: 1, type: 'blue', color: '#69d1e3'},
+        palette: 'resource/obj/portal/portal.png',
+        defaults: {w: 1, type: 'blue', color: '#69d1e3'},
         params: {type: PORTAL_TYPES},
         minWidth: 1,
-        minHeight: 1,
     },
     item: {
         label: 'Предмет',
-        palette: 'resource/obj/game_object/box_obj.png',
-        defaults: {w: 1, h: 1, kind: 'BOX', color: 'rgb(164,105,227)'},
+        palette: 'resource/obj/m_box.png',
+        defaults: {w: 1, kind: 'BOX', color: 'rgb(164,105,227)'},
         params: {kind: ITEM_KINDS},
         minWidth: 1,
-        minHeight: 1,
     },
     gun: {
         label: 'Пушка',
         palette: 'resource/obj/bul.png',
-        defaults: {w: 1, h: 1, color: 'rgb(72,183,28)'},
+        defaults: {w: 1, color: 'rgb(72,183,28)'},
         minWidth: 1,
-        minHeight: 1,
     },
     player: {
         label: 'Игрок',
@@ -176,13 +183,17 @@ export function normalizeLevel(raw, index = 0) {
 }
 
 function normalizeObject(type, defaults, raw) {
+    const config = OBJECT_TYPES[type];
     const obj = {
         x: toInt(raw?.x),
         y: toInt(raw?.y),
         w: Math.max(toInt(raw?.w ?? defaults.w ?? 1), 1),
-        h: Math.max(toInt(raw?.h ?? defaults.h ?? 1), 1),
     };
-    const params = OBJECT_TYPES[type].params;
+    // Высота только у лестниц: остальные спрайты одноклеточные по вертикали
+    if (config.stretch === 'vertical') {
+        obj.h = Math.max(toInt(raw?.h ?? defaults.h ?? 1), 1);
+    }
+    const params = config.params;
     if (params) {
         for (const [param, values] of Object.entries(params)) {
             const fallback = defaults[param] ?? values[0];
@@ -253,7 +264,8 @@ export function validateLevels(payload) {
                 continue;
             }
             const type = TYPE_FOR_COLLECTION[collection];
-            const params = OBJECT_TYPES[type].params;
+            const config = OBJECT_TYPES[type];
+            const params = config.params;
             value.forEach((obj, objIndex) => {
                 const field = `${collection}[${objIndex}]`;
                 if (typeof obj !== 'object' || obj === null) {
@@ -266,7 +278,12 @@ export function validateLevels(payload) {
                 if (obj.w !== undefined && (!isCoordinate(obj.w) || obj.w < 1)) {
                     errors.push({levelId, field, message: 'Ширина объекта должна быть ≥ 1 и в пределах сетки'});
                 }
-                if (obj.h !== undefined && (!isCoordinate(obj.h) || obj.h < 1)) {
+                // Высота допустима только у тянущихся по вертикали (лестницы)
+                if (config.stretch !== 'vertical') {
+                    if (obj.h !== undefined) {
+                        errors.push({levelId, field, message: 'Высота задаётся только для лестниц'});
+                    }
+                } else if (obj.h !== undefined && (!isCoordinate(obj.h) || obj.h < 1)) {
                     errors.push({levelId, field, message: 'Высота объекта должна быть ≥ 1 и в пределах сетки'});
                 }
                 if (params) {
@@ -296,6 +313,8 @@ function isCoordinate(value) {
 export default {
     OBJECT_TYPES,
     OBJECT_COLLECTIONS,
+    PARAM_IMAGES,
+    imageForType,
     MAX_COLS,
     MAX_ROWS,
     createEmptyLevel,

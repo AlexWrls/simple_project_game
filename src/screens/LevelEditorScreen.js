@@ -6,31 +6,40 @@ import LevelData from "../core/LevelData";
 import {
     collectionForType,
     createEmptyLevel,
+    imageForType,
     normalizeLevel,
+    OBJECT_COLLECTIONS,
     OBJECT_TYPES,
+    PARAM_IMAGES,
     validateLevels,
 } from "../core/LevelSchema";
 
 const CELL = 50;
 const VIEW_COLS = 24;
 const VIEW_ROWS = 17;
-const VIEW_LEFT = 24;
-const VIEW_TOP = 74;
+
+// Палитра кистей — вертикальный столбец слева от сетки, сетка сдвинута правее
+const PALETTE_COLUMNS = 1;
+const PALETTE_CELL = 50;
+const PALETTE_ICON = 40;
+const PALETTE_STRIP_WIDTH = PALETTE_ICON + 24;
+const PALETTE_GAP = 8;
+
+const VIEW_LEFT = PALETTE_STRIP_WIDTH + 20;
+const VIEW_TOP = 132;
 
 const SIDEBAR_X = baseWidth - 348;
 const SIDEBAR_WIDTH = 324;
 
-const PALETTE_TOP = VIEW_TOP;
-const PALETTE_HEIGHT = 160;
+const PALETTE_TOP = 74;
+// 12 кистей в PALETTE_ORDER, шаг 50 + подпись 15
+const PALETTE_HEIGHT = 8 + 36 + 12 * (PALETTE_CELL + 15);
+const PARAMS_TOP = Math.max(VIEW_TOP, PALETTE_TOP + PALETTE_HEIGHT + 8);
 const PARAMS_HEIGHT = 84;
-const LEVELS_TOP = PALETTE_TOP + PALETTE_HEIGHT + PARAMS_HEIGHT + 16;
+const LEVELS_TOP = PARAMS_TOP + PARAMS_HEIGHT + 8;
 const LEVELS_HEIGHT = 300;
 const LEVEL_ROW = 32;
 const LEVEL_VISIBLE = 7;
-
-const PALETTE_COLUMNS = 4;
-const PALETTE_CELL = 74;
-const PALETTE_ICON = 60;
 
 const FORM_TOP = VIEW_TOP + VIEW_ROWS * CELL + 12;
 const FORM_LEFT = VIEW_LEFT;
@@ -41,7 +50,8 @@ const DESCRIPTION_WIDTH = VIEW_COLS * CELL - FIELD_WIDTH * 2 - 24;
 // (Inventory показывает по одному слоту на тип предмета: ящик, бочка, лестница, пушка)
 const MAX_INVENTORY_ITEMS = 4;
 
-const ACTIONS_Y = baseHeight - 96;
+// Панель действий — вверху экрана, слева заголовок и список уровней справа
+const ACTIONS_Y = 12;
 const ACTION_HEIGHT = 42;
 
 const COLORS = {
@@ -61,7 +71,7 @@ const COLORS = {
     bad: '#ff8080',
 };
 
-const PALETTE_ORDER = ['wall', 'sand', 'ladder', 'box', 'barrel', 'button', 'gate', 'portal', 'item', 'gun', 'player', 'target', 'eraser'];
+const PALETTE_ORDER = ['wall', 'sand', 'ladder', 'box', 'button', 'gate', 'portal', 'item', 'player', 'target', 'eraser'];
 const DRAW_ORDER = ['sands', 'ladders', 'walls', 'boxes', 'buttons', 'gates', 'portals', 'guns', 'items'];
 const INVENTORY_KEYS = ['box', 'barrel', 'ladder', 'gun'];
 
@@ -78,6 +88,8 @@ const TYPE_FOR_COLLECTION = {
 };
 
 const ACTIONS = [
+    {key: 'prev', label: '◀'},
+    {key: 'next', label: '▶'},
     {key: 'new', label: 'Новый'},
     {key: 'delete', label: 'Удалить'},
     {key: 'form', label: 'Свойства'},
@@ -118,7 +130,9 @@ export default class LevelEditorScreen extends Screen {
     }
 
     enter({levelNumber} = {}) {
-        this.levels = LevelData.all().map(level => JSON.parse(JSON.stringify(level)));
+        // Копия уровней приводится к актуальной схеме: высота остаётся только
+        // у лестниц, у остальных спрайтов она не нужна
+        this.levels = LevelData.all().map(level => dropHeights(JSON.parse(JSON.stringify(level))));
         if (this.levels.length === 0) {
             this.levels.push(createEmptyLevel(1));
         }
@@ -127,7 +141,7 @@ export default class LevelEditorScreen extends Screen {
         this.selectBrush('wall');
         this.notice = '';
         this.hoverCell = null;
-        this.buildImages();
+        this.createImages();
         this.buildOverlay();
         // Поля правки пока не активны: появляются по кнопке/клавише, чтобы не мешать рисованию
         this.setOverlayActive(false);
@@ -156,7 +170,7 @@ export default class LevelEditorScreen extends Screen {
         return this.levels[this.activeIndex] ?? null;
     }
 
-    buildImages() {
+    createImages() {
         this.images.clear();
         for (const [type, config] of Object.entries(OBJECT_TYPES)) {
             if (!config.palette) continue;
@@ -167,13 +181,28 @@ export default class LevelEditorScreen extends Screen {
     }
 
     // Иконка кисти: для «ящика» и «бочки» — соответствующий спрайт из resources
-    iconFor(type) {
-        if (this.iconImages.has(type)) return this.iconImages.get(type);
+    iconFor(type, params = {}) {
+        // Кисти с выбором цвета (кнопка, ворота) получают спрайт под свой цвет
         const config = OBJECT_TYPES[type];
-        if (!config?.palette) return null;
+        const path = imageForType(type, params) ?? config?.palette;
+        if (!path) return null;
+        const cacheKey = `icon:${path}`;
+        if (this.iconImages.has(cacheKey)) return this.iconImages.get(cacheKey);
         const image = new Image();
-        image.src = assetUrl(config.palette);
-        this.iconImages.set(type, image);
+        image.src = assetUrl(path);
+        this.iconImages.set(cacheKey, image);
+        return image;
+    }
+
+    // Иконка варианта параметра (тип предмета у кисти «Предмет» и «Ящик/Бочка»)
+    paramIcon(type, param, value) {
+        const path = PARAM_IMAGES[type]?.[param]?.[value];
+        if (!path) return null;
+        const cacheKey = `param:${type}:${param}:${value}`;
+        if (this.iconImages.has(cacheKey)) return this.iconImages.get(cacheKey);
+        const image = new Image();
+        image.src = assetUrl(path);
+        this.iconImages.set(cacheKey, image);
         return image;
     }
 
@@ -380,17 +409,18 @@ export default class LevelEditorScreen extends Screen {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = COLORS.accent;
-        ctx.font = '30px "Comic Sans MS", cursive, sans-serif';
-        ctx.fillText('Конструктор уровней', VIEW_LEFT, 36);
+        ctx.font = '22px "Comic Sans MS", cursive, sans-serif';
+        ctx.fillText('Конструктор уровней', VIEW_LEFT, ACTIONS_Y + ACTION_HEIGHT + 24);
 
         ctx.fillStyle = COLORS.textMuted;
-        ctx.font = '17px "Comic Sans MS", cursive, sans-serif';
+        ctx.font = '15px "Comic Sans MS", cursive, sans-serif';
         const level = this.level;
         const label = level ? `Уровень ${level.number} · ${level.id}` : 'Уровень не выбран';
-        ctx.fillText(label, VIEW_LEFT + 320, 36);
+        ctx.fillText(label, VIEW_LEFT + 250, ACTIONS_Y + ACTION_HEIGHT + 24);
 
         ctx.textAlign = 'right';
-        ctx.fillText('Esc — в меню · ЛКМ поставить · ПКМ удалить', SIDEBAR_X + SIDEBAR_WIDTH, 36);
+        ctx.font = '14px "Comic Sans MS", cursive, sans-serif';
+        ctx.fillText('Esc — в меню · ЛКМ поставить · ПКМ удалить', VIEW_LEFT + VIEW_COLS * CELL, ACTIONS_Y + ACTION_HEIGHT + 24);
         ctx.restore();
     }
 
@@ -444,28 +474,35 @@ export default class LevelEditorScreen extends Screen {
 
         const cell = this.hoverCell;
         if (!cell) return;
+        // Кисть растягивается как в игре: стена и песок — вправо; лестница
+        // ставится одним квадратом, длина набирается кликами вниз
+        const config = OBJECT_TYPES[this.brush.type];
         const size = this.brushSize();
+        let w = size.w;
+        let h = size.h;
+        if (config?.stretch) h = 1;
+        if (config?.stretch === 'vertical') w = 1;
         ctx.save();
         ctx.fillStyle = COLORS.hover;
-        ctx.fillRect(VIEW_LEFT + cell.x * CELL, VIEW_TOP + cell.y * CELL, CELL * size.w, CELL * size.h);
+        ctx.fillRect(VIEW_LEFT + cell.x * CELL, VIEW_TOP + cell.y * CELL, CELL * w, CELL * h);
         ctx.strokeStyle = COLORS.accentBright;
         ctx.lineWidth = 2;
-        ctx.strokeRect(VIEW_LEFT + cell.x * CELL + 1, VIEW_TOP + cell.y * CELL + 1, CELL * size.w - 2, CELL * size.h - 2);
+        ctx.strokeRect(VIEW_LEFT + cell.x * CELL + 1, VIEW_TOP + cell.y * CELL + 1, CELL * w - 2, CELL * h - 2);
         ctx.restore();
     }
 
     drawPrefab(collection, data) {
-        const type = TYPE_FOR_COLLECTION[collection] ?? 'wall';
+        const config = OBJECT_TYPES[TYPE_FOR_COLLECTION[collection]] ?? OBJECT_TYPES.wall;
         const x = data.x * 60;
         const y = data.y * 60;
         const w = (data.w ?? 1) * 60;
-        const h = (data.h ?? 1) * 60;
-        const image = this.imageFor(collection, data, type);
+        const h = CELL;
+        const image = this.imageFor(collection, data);
         if (image && image.complete && image.naturalWidth > 0) {
-            ctx.drawImage(image, x, y, w, h);
+                ctx.drawImage(image, x, y, w, h);
         } else {
             ctx.fillStyle = data.color ?? '#888';
-            ctx.fillRect(x, y, w, h);
+            ctx.fillRect(x, y, w, h * (config.stretch === 'vertical' ? (data.h ?? 1) : 1));
         }
         const param = data.type ?? data.kind;
         if (param) {
@@ -481,44 +518,54 @@ export default class LevelEditorScreen extends Screen {
         }
     }
 
-    imageFor(collection, data, type) {
-        if (collection === 'boxes') {
-            return this.iconFor(data.kind === 'barrel' ? 'barrel' : 'box');
-        }
-        return this.iconFor(type);
+    // Спрайт должен соответствовать длине объекта: ground/2.png — две клетки.
+    imageFor(collection, data) {
+        const type = TYPE_FOR_COLLECTION[collection] ?? 'wall';
+        const path = imageForType(type, data);
+        if (!path) return null;
+
+        const length = data.w ?? 1;
+        const cacheKey = `${path}:${length}`;
+        if (this.iconImages.has(cacheKey)) return this.iconImages.get(cacheKey);
+
+        // У кнопки и ворот спрайт зависит от цвета и по длине не растягивается
+        const sized = /\/\d+\.png$/.test(path) ? path.replace(/\/\d+\.png$/, `/${length}.png`) : path;
+        const image = new Image();
+        image.src = assetUrl(sized);
+        this.iconImages.set(cacheKey, image);
+        image.onerror = () => {
+            // Своего спрайта такой длины нет (например, объект длиннее 15 клеток) —
+            // остаётся базовый спрайт из палитры, растянутый на нужный размер
+            const fallbackImage = new Image();
+            fallbackImage.src = assetUrl(path);
+            this.iconImages.set(cacheKey, fallbackImage);
+        };
+        return image;
     }
 
     drawCellMarker(cell, color, letter) {
         if (!cell) return;
         const x = cell.x * 60;
         const y = cell.y * 60;
-        ctx.save();
-        ctx.globalAlpha = 0.78;
-        ctx.fillStyle = color;
-        ctx.fillRect(x + 4, y + 4, 52, 52);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = '#07203f';
-        ctx.font = 'bold 26px "Comic Sans MS", cursive, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(letter, x + 30, y + 31);
-        ctx.restore();
+        drawMarkerSquare(x, y, 60, color, letter);
     }
 
     drawPalette() {
-        panel(SIDEBAR_X, PALETTE_TOP, SIDEBAR_WIDTH, PALETTE_HEIGHT);
+        // Вертикальная лента кистей у левого края: все кисти в один столбец
+        const stripX = PALETTE_GAP;
+        panel(stripX, PALETTE_TOP, PALETTE_STRIP_WIDTH, PALETTE_HEIGHT);
         ctx.save();
         ctx.fillStyle = COLORS.text;
-        ctx.font = '17px "Comic Sans MS", cursive, sans-serif';
-        ctx.textAlign = 'left';
+        ctx.font = '14px "Comic Sans MS", cursive, sans-serif';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.fillText('Кисти', SIDEBAR_X + 14, PALETTE_TOP + 10);
+        ctx.fillText('Кисти', stripX + PALETTE_STRIP_WIDTH / 2, PALETTE_TOP + 6);
 
         PALETTE_ORDER.forEach((type, index) => {
             const col = index % PALETTE_COLUMNS;
             const row = Math.floor(index / PALETTE_COLUMNS);
-            const x = SIDEBAR_X + 12 + col * PALETTE_CELL;
-            const y = PALETTE_TOP + 36 + row * PALETTE_CELL;
+            const x = stripX + (PALETTE_STRIP_WIDTH - PALETTE_ICON) / 2 + col * PALETTE_CELL;
+            const y = PALETTE_TOP + 26 + row * (PALETTE_CELL + 15);
             const rect = {x, y, width: PALETTE_ICON, height: PALETTE_ICON, type};
             this.paletteRects.push(rect);
 
@@ -535,28 +582,31 @@ export default class LevelEditorScreen extends Screen {
             if (type === 'eraser') {
                 ctx.strokeStyle = active ? COLORS.accentBright : COLORS.textMuted;
                 ctx.lineWidth = 2;
-                ctx.strokeRect(x + 18, y + 18, 24, 24);
+                ctx.strokeRect(x + 12, y + 12, 16, 16);
+            } else if (type === 'target') {
+                // Цель на карте — жёлтый квадрат с буквой «Ц», тем же иконка в палитре
+                drawMarkerSquare(x + 4, y + 4, PALETTE_ICON - 8, '#ffd166', 'Ц');
             } else {
-                const image = this.iconFor(type);
+                const image = this.iconFor(type, this.brush.params);
                 if (image && image.complete && image.naturalWidth > 0) {
-                    ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight, x + 6, y + 6, PALETTE_ICON - 12, PALETTE_ICON - 12);
+                    ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight, x + 4, y + 4, PALETTE_ICON - 8, PALETTE_ICON - 8);
                 } else {
                     ctx.fillStyle = COLORS.panelBorder;
-                    ctx.fillRect(x + 6, y + 6, PALETTE_ICON - 12, PALETTE_ICON - 12);
+                    ctx.fillRect(x + 4, y + 4, PALETTE_ICON - 8, PALETTE_ICON - 8);
                 }
             }
             ctx.fillStyle = active ? COLORS.accentBright : COLORS.text;
-            ctx.font = '11px "Comic Sans MS", cursive, sans-serif';
+            ctx.font = '10px "Comic Sans MS", cursive, sans-serif';
             ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText(OBJECT_TYPES[type].label, x + PALETTE_ICON / 2, y + PALETTE_ICON + 12);
+            ctx.textBaseline = 'top';
+            ctx.fillText(OBJECT_TYPES[type].label, x + PALETTE_ICON / 2, y + PALETTE_ICON + 2);
         });
         ctx.restore();
     }
 
     drawParams() {
         const config = OBJECT_TYPES[this.brush.type];
-        const top = PALETTE_TOP + PALETTE_HEIGHT + 8;
+        const top = PARAMS_TOP;
         if (!config?.params) return;
         panel(SIDEBAR_X, top, SIDEBAR_WIDTH, PARAMS_HEIGHT);
         ctx.save();
@@ -571,7 +621,9 @@ export default class LevelEditorScreen extends Screen {
         for (const [param, values] of Object.entries(config.params)) {
             const current = this.brush.params?.[param] ?? values[0];
             for (const value of values) {
-                const width = value.length * 9 + 24;
+                const image = this.paramIcon(this.brush.type, param, value);
+                // Варианты с картинкой рисуются плиткой: иконка + подпись
+                const width = image ? 52 : value.length * 9 + 24;
                 if (x + width > SIDEBAR_X + SIDEBAR_WIDTH - 12) {
                     x = SIDEBAR_X + 12;
                     y += 32;
@@ -586,11 +638,20 @@ export default class LevelEditorScreen extends Screen {
                 ctx.lineWidth = active ? 2 : 1;
                 ctx.strokeStyle = active ? COLORS.accentBright : COLORS.panelBorder;
                 ctx.stroke();
-                ctx.fillStyle = active ? '#ffffff' : COLORS.text;
-                ctx.font = '12px "Comic Sans MS", cursive, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(value, x + width / 2, y + 14);
+                if (image && image.complete && image.naturalWidth > 0) {
+                    ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight, x + 3, y + 3, 20, 20);
+                    ctx.fillStyle = active ? '#ffffff' : COLORS.text;
+                    ctx.font = '10px "Comic Sans MS", cursive, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(value.slice(0, 3), x + 26, y + 14);
+                } else {
+                    ctx.fillStyle = active ? '#ffffff' : COLORS.text;
+                    ctx.font = '12px "Comic Sans MS", cursive, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(value, x + width / 2, y + 14);
+                }
                 x += width + 8;
             }
         }
@@ -632,7 +693,7 @@ export default class LevelEditorScreen extends Screen {
             const rect = {x, y: ACTIONS_Y, width, height: ACTION_HEIGHT};
             this.buttonRects[action.key] = rect;
             const hovered = this.hoverKey === action.key;
-            const disabled = action.key === 'delete' && this.levels.length <= 1;
+            const disabled = this.isActionDisabled(action.key);
             ctx.save();
             ctx.beginPath();
             roundRect(ctx, x, ACTIONS_Y, width, ACTION_HEIGHT, 10);
@@ -667,6 +728,18 @@ export default class LevelEditorScreen extends Screen {
         ctx.textBaseline = 'middle';
         ctx.fillText('Импорт файла', importRect.x + importRect.width / 2, ACTIONS_Y + ACTION_HEIGHT / 2 + 1);
         ctx.restore();
+
+        // Счётчик уровней рядом со стрелками переключения
+        const prev = this.buttonRects.prev;
+        if (prev) {
+            ctx.save();
+            ctx.fillStyle = COLORS.textMuted;
+            ctx.font = '14px "Comic Sans MS", cursive, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${this.activeIndex + 1} / ${this.levels.length}`, importRect.x + importRect.width + 16, ACTIONS_Y + ACTION_HEIGHT / 2 + 1);
+            ctx.restore();
+        }
     }
 
     drawFormLabels() {
@@ -690,7 +763,7 @@ export default class LevelEditorScreen extends Screen {
         ctx.textBaseline = 'middle';
         ctx.fillStyle = this.noticeIsError ? COLORS.bad : COLORS.good;
         ctx.font = '16px "Comic Sans MS", cursive, sans-serif';
-        const bottom = ACTIONS_Y - 18;
+        const bottom = baseHeight - 24;
         ctx.fillText(this.notice, VIEW_LEFT, bottom);
         ctx.restore();
     }
@@ -698,7 +771,7 @@ export default class LevelEditorScreen extends Screen {
     brushSize() {
         const config = OBJECT_TYPES[this.brush.type];
         if (!config || config.toolOnly || config.single) return {w: 1, h: 1};
-        return {w: config.defaults.w ?? 1, h: config.defaults.h ?? 1};
+        return {w: 1, h: 1};
     }
 
     // Предел инвентаря: столько предметов уровня реально можно взять с собой
@@ -766,14 +839,13 @@ export default class LevelEditorScreen extends Screen {
         if (param) {
             playClickSound();
             this.brush.params = {...this.brush.params, [param.param]: param.value};
+            this.invalidate();
             return true;
         }
         const level = this.levelRects.find(rect => inside(rect, x, y));
         if (level) {
             playClickSound();
-            this.activeIndex = level.index;
-            // Поля свойств переезжают на выбранный уровень
-            this.syncOverlay(true);
+            this.openLevelAt(level.index);
             return true;
         }
         const button = this.buttonAt(x, y);
@@ -798,10 +870,16 @@ export default class LevelEditorScreen extends Screen {
     }
 
     handleKeyDown(event) {
+        const active = document.activeElement;
+        // В полях ввода клавиши переключения не перехватываем
+        const inField = active && active !== document.body;
+        if (!inField && (event.key === '[' || event.key === ']')) {
+            this.openLevelAt(this.activeIndex + (event.key === '[' ? -1 : 1));
+            return true;
+        }
         const action = actionForEvent(event);
         if (action === KEY_ACTIONS.PAUSE || event.key === 'Escape') {
-            const active = document.activeElement;
-            if (active && active !== document.body) {
+            if (inField) {
                 active.blur();
                 return true;
             }
@@ -859,16 +937,12 @@ export default class LevelEditorScreen extends Screen {
             x: cx,
             y: cy,
             w: defaults.w ?? 1,
-            h: defaults.h ?? 1,
             color: defaults.color ?? '#888',
         };
         if (config.params) {
             for (const [param, values] of Object.entries(config.params)) {
                 obj[param] = this.brush.params?.[param] ?? defaults[param] ?? values[0];
             }
-        }
-        if (type === 'box' || type === 'barrel') {
-            obj.kind = type;
         }
 
         // Та же клетка с тем же объектом уже есть — повторный клик ничего не меняет
@@ -888,7 +962,7 @@ export default class LevelEditorScreen extends Screen {
         // прямоугольники сливаются — так уровни остаются компактными, как в levels.json
         // Список меняем на месте: level[collection] может ссылаться на тот же массив
         for (let i = list.length - 1; i >= 0; i--) {
-            if (overlapsCell(list[i], obj)) list.splice(i, 1);
+            if (overlapsObject(list[i], obj)) list.splice(i, 1);
         }
         list.push(obj);
         mergeRects(list, collection);
@@ -913,7 +987,7 @@ export default class LevelEditorScreen extends Screen {
                 const w = item.w ?? 1;
                 const h = item.h ?? 1;
                 if (w > 1 || h > 1) {
-                    next.push(...toCells([item]).filter(cell => !(cell.x === cx && cell.y === cy)));
+                    next.push(...cutCell(item, cx, cy, stretchOf(collection)));
                 }
             }
             if (erased) {
@@ -931,6 +1005,12 @@ export default class LevelEditorScreen extends Screen {
     handleAction(key) {
         playClickSound();
         switch (key) {
+            case 'prev':
+                this.openLevelAt(this.activeIndex - 1);
+                break;
+            case 'next':
+                this.openLevelAt(this.activeIndex + 1);
+                break;
             case 'new':
                 this.addLevel();
                 break;
@@ -955,6 +1035,24 @@ export default class LevelEditorScreen extends Screen {
             default:
                 break;
         }
+    }
+
+    // Переключение уровней: стрелки в шапке, список справа и клавиши [ ]
+    isActionDisabled(key) {
+        if (key === 'delete') return this.levels.length <= 1;
+        if (key === 'prev') return this.activeIndex <= 0;
+        if (key === 'next') return this.activeIndex >= this.levels.length - 1;
+        return false;
+    }
+
+    openLevelAt(index) {
+        if (!Number.isInteger(index) || index < 0 || index >= this.levels.length) return false;
+        if (index === this.activeIndex) return true;
+        this.activeIndex = index;
+        // Поля свойств переезжают на выбранный уровень
+        this.syncOverlay(true);
+        this.invalidate();
+        return true;
     }
 
     addLevel() {
@@ -1037,7 +1135,7 @@ export default class LevelEditorScreen extends Screen {
     }
 
     applyImported(levels, isSet) {
-        const normalized = levels.map((raw, index) => normalizeLevel(raw, index));
+        const normalized = levels.map((level, index) => dropHeights(normalizeLevel(level, index)));
         if (!isSet) {
             // Одиночный уровень заменяет активный
             this.levels[this.activeIndex] = normalized[0];
@@ -1054,7 +1152,7 @@ export default class LevelEditorScreen extends Screen {
     }
 
     normalizedLevels() {
-        return this.levels.map((level, index) => normalizeLevel(JSON.parse(JSON.stringify(level)), index));
+        return this.levels.map((level, index) => normalizeLevel(dropHeights(JSON.parse(JSON.stringify(level))), index));
     }
 
     validateActive() {
@@ -1075,6 +1173,20 @@ export default class LevelEditorScreen extends Screen {
 
 // ----------------------------- Хелперы -------------------------------
 
+// Приведение уровня к схеме: h остаётся только у лестниц (там спрайт
+// выбирается по высоте), у остальных объектов он не нужен и удаляется
+export function dropHeights(level) {
+    if (!level) return level;
+    for (const collection of OBJECT_COLLECTIONS) {
+        const vertical = OBJECT_TYPES[TYPE_FOR_COLLECTION[collection]]?.stretch === 'vertical';
+        if (vertical || !Array.isArray(level[collection])) continue;
+        level[collection].forEach(obj => {
+            delete obj.h;
+        });
+    }
+    return level;
+}
+
 function inside(rect, x, y) {
     return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 }
@@ -1085,7 +1197,8 @@ function coversCell(obj, cx, cy) {
     return cx >= obj.x && cx < obj.x + w && cy >= obj.y && cy < obj.y + h;
 }
 
-function overlapsCell(obj, other) {
+// Пересекаются ли прямоугольники объектов (проверка перед заменой клетки)
+function overlapsObject(obj, other) {
     const aw = obj.w ?? 1;
     const ah = obj.h ?? 1;
     const bw = other.w ?? 1;
@@ -1118,8 +1231,14 @@ function sameObject(a, b, cellX = null, cellY = null) {
 }
 
 // Слияние соседних прямоугольников одного типа в строки/столбцы и затем в блоки.
-// Сливаются только тянущиеся объекты: стены, песок, лестницы (ящики, кнопки и т.п. — нет).
+// Сливаются только тянущиеся объекты: стены и песок — вправо, лестницы — вниз
+// (ящики, кнопки и т.п. — нет).
 const MERGEABLE_COLLECTIONS = new Set(['walls', 'sands', 'ladders']);
+
+// Направление растяжения коллекции: 'horizontal' (стена, песок), 'vertical' (лестница)
+function stretchOf(collection) {
+    return OBJECT_TYPES[TYPE_FOR_COLLECTION[collection]]?.stretch ?? null;
+}
 
 // Слияние выполняется «на месте»: экран и данные уровня держат одну и ту же ссылку на массив,
 // и замена ссылки ломает отрисовку (кисть указывает на старый массив).
@@ -1134,9 +1253,10 @@ export function mergeRects(list, collection = null) {
         groups.get(key).push(obj);
     }
 
+    const stretch = collection ? stretchOf(collection) : null;
     const result = [];
     for (const group of groups.values()) {
-        result.push(...mergeGroup(toCells(group)));
+        result.push(...mergeGroup(toCells(group), stretch));
     }
     list.length = 0;
     list.push(...result);
@@ -1158,9 +1278,28 @@ function toCells(group) {
     return cells;
 }
 
-// Жадное слияние: строки → блоки. Высота хранится в порядке обхода, чтобы
-// результат совпадал с тем, как уровни записаны в levels.json
-function mergeGroup(cells) {
+// Остаток объекта после стирания одной клетки. Кусок отрезается по направлению
+// растяжения: стена и песок распадаются на горизонтальные полосы (h = 1),
+// лестница — на вертикальные (w = 1).
+function cutCell(obj, cx, cy, stretch) {
+    const w = obj.w ?? 1;
+    const h = obj.h ?? 1;
+    const pieces = [];
+    if (stretch === 'vertical') {
+        if (cy > obj.y) pieces.push({...obj, h: cy - obj.y, w: 1});
+        if (cy + 1 < obj.y + h) pieces.push({...obj, y: cy + 1, h: obj.y + h - (cy + 1), w: 1});
+        return pieces;
+    }
+    if (cx > obj.x) pieces.push({...obj, w: cx - obj.x, h: 1});
+    if (cx + 1 < obj.x + w) pieces.push({...obj, x: cx + 1, w: obj.x + w - (cx + 1), h: 1});
+    return pieces;
+}
+
+// Жадное слияние по направлению растяжения: стена и песок сливаются в строки
+// (высота всегда 1, длина — по w), лестница — в столбцы (ширина всегда 1,
+// длина — по h): спрайт одной клетки по толщине, N клеток по длине.
+function mergeGroup(cells, stretch = null) {
+//     if (stretch === 'vertical') return mergeColumns(cells);
     const rects = [];
     const taken = new Set();
     const index = new Map(cells.map(cell => [`${cell.x},${cell.y}`, cell]));
@@ -1175,21 +1314,59 @@ function mergeGroup(cells) {
             width += 1;
         }
         let height = 1;
-        outer: while (true) {
-            for (let dx = 0; dx < width; dx++) {
-                const nextKey = `${cell.x + dx},${cell.y + height}`;
-                if (!index.has(nextKey) || taken.has(nextKey)) break outer;
+        if (stretch === null) {
+            // Без явного направления (вызов вне коллекции) — прежнее слияние в блоки
+            outer: while (true) {
+                for (let dx = 0; dx < width; dx++) {
+                    const nextKey = `${cell.x + dx},${cell.y + height}`;
+                    if (!index.has(nextKey) || taken.has(nextKey)) break outer;
+                }
+                height += 1;
             }
-            height += 1;
         }
         for (let dy = 0; dy < height; dy++) {
             for (let dx = 0; dx < width; dx++) {
                 taken.add(`${cell.x + dx},${cell.y + dy}`);
             }
         }
-        rects.push({...cell, w: width, h: height});
+        rects.push(cellWith({...cell, w: width, h: height}, stretch));
     }
     return rects;
+}
+
+// Слияние лестниц: только вниз, ширина объекта всегда одна клетка
+function mergeColumns(cells) {
+    const rects = [];
+    const taken = new Set();
+    const index = new Map(cells.map(cell => [`${cell.x},${cell.y}`, cell]));
+    const sorted = [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
+
+    for (const cell of sorted) {
+        const key = `${cell.x},${cell.y}`;
+        if (taken.has(key)) continue;
+
+        let height = 1;
+        while (index.has(`${cell.x},${cell.y + height}`) && !taken.has(`${cell.x},${cell.y + height}`)) {
+            height += 1;
+        }
+        for (let dy = 0; dy < height; dy++) {
+            taken.add(`${cell.x},${cell.y + dy}`);
+        }
+        rects.push(cellWith({...cell, w: 1, h: height}, 'vertical'));
+    }
+    return rects;
+}
+
+// У стены и песка высота не хранится (спрайт одноклеточный по Y), у лестницы — хватает одной клетки по X
+function cellWith(obj, stretch) {
+    if (stretch === 'horizontal') {
+        delete obj.h;
+        return obj;
+    }
+    if (stretch === 'vertical') {
+        obj.w = 1;
+    }
+    return obj;
 }
 
 function line(context, x1, y1, x2, y2) {
@@ -1208,6 +1385,24 @@ function roundRect(context, x, y, width, height, radius) {
     context.arcTo(x, y, x + width, y, radius);
     context.closePath();
 }
+
+// Маркер клетки (цель, игрок) — квадрат с буквой; тот же вид в палитре кистей
+function drawMarkerSquare(x, y, size, color, letter) {
+    const pad = Math.round(size * 0.067);
+    const inner = size - pad * 2;
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = color;
+    ctx.fillRect(x + pad, y + pad, Math.round(inner * 0.867), Math.round(inner * 0.867));
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#07203f';
+    ctx.font = `bold ${Math.round(size * 0.433)}px "Comic Sans MS", cursive, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(letter, x + size / 2, y + size / 2 + 1);
+    ctx.restore();
+}
+
 
 function panel(x, y, width, height) {
     ctx.save();

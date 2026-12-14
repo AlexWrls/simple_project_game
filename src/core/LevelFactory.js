@@ -11,7 +11,7 @@ import Item from "../objects/Item";
 import Player from "../objects/Player";
 import Gold from "../objects/Gold";
 import Gun from "../effects/Gun";
-import {OBJECT_TYPES, itemImage, normalizeLevel} from "./LevelSchema";
+import {itemImage, normalizeLevel, OBJECT_TYPES} from "./LevelSchema";
 
 // Создание игровых объектов из данных уровня и упрощённая отрисовка для редактора.
 // Порядок важен: ворота в конструкторе фильтруют state.buttons, поэтому кнопки
@@ -22,26 +22,26 @@ const LevelFactory = {
         state.stageDescription = level.description ?? '';
 
         for (const data of level.walls) {
-            state.walls.push(new Ground(data.x, data.y, data.w, data.h, data.color));
+            state.walls.push(new Ground(data.x, data.y, data.w, 1, data.color));
         }
         for (const data of level.sands) {
-            state.sands.push(new Sands(data.x, data.y, data.w, data.h, data.color));
+            state.sands.push(new Sands(data.x, data.y, data.w, 1, data.color));
         }
         for (const data of level.ladders) {
-            state.ladders.push(new Ladder(data.x, data.y, data.w, data.h, data.color));
+            state.ladders.push(new Ladder(data.x, data.y, 1, data.h, data.color));
         }
         for (const data of level.boxes) {
             const Ctor = data.kind === 'barrel' ? Barrel : Box;
-            state.boxes.push(new Ctor(data.x, data.y, data.w, data.h, data.color));
+            state.boxes.push(new Ctor(data.x, data.y, 1, 1, data.color));
         }
         for (const data of level.buttons) {
-            state.buttons.push(new Button(data.x, data.y, data.w, data.h, data.color, data.type));
+            state.buttons.push(new Button(data.x, data.y, 1, 1, data.color, data.type));
         }
         for (const data of level.gates) {
-            state.gates.push(new Gate(data.x, data.y, data.w, data.h, data.color, data.type));
+            state.gates.push(new Gate(data.x, data.y, 1, 1, data.color, data.type));
         }
         for (const data of level.portals) {
-            state.portals.push(new Portal(data.x, data.y, data.w, data.h, data.color, data.type));
+            state.portals.push(new Portal(data.x, data.y, 1, 1, data.color, data.type));
         }
         for (const data of level.items) {
             state.objects.push(new Item(data.x, data.y, data.color, itemImage(data.kind)));
